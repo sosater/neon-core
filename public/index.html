@@ -20,20 +20,27 @@ aside>*{position:absolute;background:#110d26d9;padding:2vh}
 #tip{bottom:4%;left:50%;transform:translateX(-50%);white-space:nowrap;color:#69ffde}
 @media(orientation:portrait){body:after{content:'↻ Поверни телефон горизонтально';position:fixed;inset:0;background:#100d23;display:grid;place-items:center;font-size:4vw}}
 #room{position:fixed;inset:0;background:#040311;display:grid;place-items:center}#room canvas{position:static;width:min(100vw,177.58vh);height:auto;image-rendering:auto}#overlay{position:absolute;top:3%;left:6%;right:6%;display:flex;justify-content:space-between;align-items:center;color:#98ffef;pointer-events:none}#overlay>* ,output{background:#070b1dee;border:1px solid #53617a;padding:1.9vh 2.4vh}#overlay button{width:auto;margin:0;pointer-events:auto;color:#98ffef}output{position:absolute;bottom:3%;text-align:center;max-width:85%}output:empty{display:none}section{max-height:96vh;overflow:auto;touch-action:pan-y}section button{touch-action:pan-y}
-</style>
-<canvas></canvas><aside hidden><div id="hud"></div><button id="exit">Ⅱ</button><div id="pad"><i></i></div><button id="fire">ОГОНЬ</button><div id="tip"></div></aside><main></main>
+</style><link rel="stylesheet" href="mobile.css">
+<canvas></canvas><aside hidden><div id="hud"></div><button id="exit">❚❚</button><div id="pad"><i></i></div><button id="fire">◎ Огонь</button><div id="tip"></div></aside><main></main>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),menu=$('main'),ui=$('aside')
 const cyan='#54ffe0',pink='#ff397d',gold='#ffd164',ink='#09091b'
 let W,H
-onresize=()=>{H=c.height=216;W=c.width=Math.round(H*innerWidth/innerHeight)}
+onresize=()=>{
+ const width=visualViewport?.width||innerWidth,height=visualViewport?.height||innerHeight
+ document.documentElement.style.setProperty('--h',height+'px')
+ document.documentElement.style.setProperty('--w',width+'px')
+ H=216;W=Math.round(H*width/height)
+ c.width=W*3;c.height=H*3;g.setTransform(3,0,0,3,0,0)
+}
+window.visualViewport?.addEventListener('resize',onresize)
 onresize()
 let data={cash:0,hero:0,gun:0,mods:[],open:0}
 try{Object.assign(data,JSON.parse(localStorage.neon01||'{}'))}catch{}
 const heroes=['Нетраннер','Танк','Стрелок'],guns=['Пистолет','Дробовик'],mods=['Броня +40 HP','Сервопривод +25% скорости','Оптика +40 м дальности']
 function panel(title,note,actions){
- leaveRoom()
- ui.hidden=true;menu.hidden=false
+ clearControls()
+ pad.hidden=true;ui.hidden=true;menu.hidden=false
  menu.innerHTML='<div><small>2187  /  СЕКТОР 07</small><h1>NEON<b>//</b><br>CORE</h1><small>€$ '+data.cash+'  •  '+heroes[data.hero]+'</small></div><section><small>'+title+'</small><p>'+note+'</p></section>'
  actions.forEach(([label,fn],i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(i===actions.length-1)b.className='go';$('section').append(b)})
 }
@@ -67,15 +74,16 @@ let p,walls,foes,loot,shots,zone,cash,count,delay,active=false,keys={},dx=0,dy=0
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),lift={x:55,y:180}
 function start(z){
  leaveRoom()
- zone=z;p={...lift,hp:[90,170,110][data.hero]+40*data.mods.includes(0)+(data.rested?20*data.rooms[2]:0),a:0}
+ Object.assign(lift,{x:55,y:180});zone=z;p={...lift,hp:[90,170,110][data.hero]+40*data.mods.includes(0)+(data.rested?20*data.rooms[2]:0),a:0}
  data.rested=false
  walls=[[110,40,65,90],[110,230,65,90],[245,110,60,145],[380,30,85,90],[380,230,85,95],[540,110,40,135]]
  if(z)walls=walls.map(([x,y,w,h])=>[x,360-y-h,w,h/2])
  foes=[[193,180],[340,55],[340,302],[490,170],[620,70],[630,280]].map(([x,y],i)=>({x,y,hp:60+30*z,a:0,cd:1,base:y,i}))
  loot=[[92,178],[203,65],[210,295],[410,175],[620,180]].map(([x,y])=>({x,y,chip:true}))
+ if(!z){fillStreet();Object.assign(p,lift)}
  shots=[];cash=count=delay=0;resume()
 }
-function resume(){active=true;ui.hidden=false;menu.hidden=true}
+function resume(){pad.hidden=false;active=true;ui.hidden=false;menu.hidden=true}
 function stop(dead){
  active=false;let paid=dead?Math.floor(cash/2):cash
  data.cash+=paid
@@ -87,9 +95,13 @@ function stop(dead){
 function pause(){if(active){active=false;panel('ПАУЗА','WASD • пробел для стрельбы. При отступлении теряется половина добычи.',[['Отступить',()=>stop(true)],['Продолжить',resume]])}}
 $('#exit').onclick=pause
 const pad=$('#pad'),fire=$('#fire')
+document.body.append(pad)
+function clearControls(){
+ dx=dy=0;firing=false;keys={};$('i').style.transform=''
+}
 function drag(e){
  let r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,k=Math.max(r.width*.28,Math.hypot(x,y))
- dx=x/k;dy=y/k;$('i').style.transform='translate('+dx*6+'vh,'+dy*6+'vh)'
+ dx=x/k;dy=y/k;$('i').style.transform='translate('+dx*r.width*.28+'px,'+dy*r.width*.28+'px)'
 }
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag(e)}
 pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))drag(e)}
@@ -148,7 +160,7 @@ function tick(dt,t){
  $('#hud').textContent='♥ '+p.hp+'   /   €$ '+cash+'   /   ЧИПЫ '+count+'/3'
  let angle=Math.atan2(lift.y-p.y,lift.x-p.x)
  $('#tip').textContent=cash?'ЛИФТ '+'→↘↓↙←↖↑↗'[(Math.round(angle*4/Math.PI)+8)%8]+' '+Math.round(dist(p,lift))+' м':'ЧИПЫ  ◆  →'
- draw(t,target)
+ if(zone)draw(t,target);else drawStreet(t,target)
 }
 function actor(o,color){
  g.save();g.translate(Math.round(o.x),Math.round(o.y));g.rotate(o.a)
@@ -188,5 +200,5 @@ function frame(t){
  else if(!active&&room.hidden)city(t)
  last=t;requestAnimationFrame(frame)
 }
-</script><script src="room.js">
+</script><script src="street.js"></script><script src="room.js">
 </script></html>

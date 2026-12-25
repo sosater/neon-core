@@ -1,6 +1,6 @@
 const room=document.createElement('div')
 room.id='room'
-room.innerHTML='<canvas width="1671" height="941"></canvas><div id="overlay"><span></span><button>☰  Меню</button></div><output></output>'
+room.innerHTML='<canvas width="1671" height="941"></canvas><div id="overlay"><span></span><button>Снаряжение</button></div><button id="use" hidden></button><output></output>'
 document.body.append(room)
 const view=room.querySelector('canvas'),ctx=view.getContext('2d')
 const [flat,middle,full,...people]=['art0','base1','base2','art1','hero0','hero1'].map(n=>{
@@ -8,24 +8,20 @@ const [flat,middle,full,...people]=['art0','base1','base2','art1','hero0','hero1
 })
 data.rooms??=[0,0,0]
 data.plans??=0
-let player={x:840,y:590},face=0,goal=null,until=0,love=0,frameId
+let player={x:840,y:590},face=0,until=0,love=0,frameId
 const names=['Верстак','Медблок','Кровать']
 const sites=[
- ['ПК',1120,340,1090,495,terminal],
- ['Лифт',1470,710,1080,745,map],
- ['Кот',688,525,780,560,()=>{love=performance.now()+2200;toast('Мур-р-р…')}],
- ['Диван',615,305,640,490,gear],
- ['Верстак',295,693,610,755,()=>data.rooms[0]?gear():build()],
- ['Медблок',1490,330,1260,470,()=>data.rooms[1]?shop():build()],
- ['Кровать',190,335,355,465,()=>data.rooms[2]?rest():build()]
+ ['ПК',1120,340,1090,478,build],
+ ['Лифт',1470,710,1460,858,map],
+ ['Кот',688,525,700,554,()=>{love=performance.now()+2200;toast('Мур-р-р…')}],
+ ['Диван',615,305,550,460,()=>toast('Отдых на диване • здоровье восстановлено')],
+ ['Верстак',295,693,355,854,gear],
+ ['Медблок',1490,330,1260,470,()=>shop("Медблок • установка имплантов")],
+ ['Кровать',190,335,355,465,rest]
 ]
 function rest(){data.rested=true;home('Отдых • +20 HP на следующую вылазку')}
-function terminal(){
- panel('ТЕРМИНАЛ • 87','Чертежи в архиве • '+data.plans,[
- ['Снаряжение',gear],['Строительство',build],['Городская клиника',shop],['В квартиру',()=>home()]])
-}
 function build(){
- panel('СТРОИТЕЛЬСТВО','Чертежи • '+data.plans+'   /   Вынеси хотя бы один чип за вылазку, чтобы получить чертёж.',[
+ panel('ПК • СТРОИТЕЛЬСТВО','Чертежи • '+data.plans+'   /   Вынеси хотя бы один чип за вылазку, чтобы получить чертёж.',[
  ...names.map((n,i)=>{
  const level=data.rooms[i],cost=(level+1)*200
  return [n+(level===2?' ✓ MK.2':' MK.'+(level+1)+' • €$ '+cost),()=>{
@@ -33,57 +29,54 @@ function build(){
  if(!data.plans||data.cash<cost){$('section p').textContent=!data.plans?'Нужен чертёж из района':'Не хватает €$ '+(cost-data.cash);return}
  data.plans--;data.cash-=cost;data.rooms[i]++;home(n+' MK.'+data.rooms[i]+' • '+['+10% урона за уровень','−10% к цене имплантов за уровень','+20 HP за уровень после сна'][i])
  }]
- }),['В квартиру',()=>home()]])
+ }),...(data.rooms[1]?[]:[['Городская клиника',shop]]),['В квартиру',()=>home()]])
 }
 function toast(text){
  room.querySelector('output').textContent=text;until=performance.now()+3500
 }
-function home(note='Коснись объекта • ПК — стройка • Лифт — вылазка'){
+function home(note='Джойстик слева • Подойди к ПК или лифту'){
  try{localStorage.neon01=JSON.stringify(data)}catch{note='Сохранение недоступно'}
- active=false;menu.hidden=ui.hidden=true;room.hidden=false;goal=null
+ active=false;menu.hidden=ui.hidden=true;room.hidden=false;pad.hidden=false;clearControls()
  room.querySelector('span').textContent='87  /  '+heroes[data.hero]+'   •   €$ '+data.cash
  toast(note);cancelAnimationFrame(frameId);frameId=requestAnimationFrame(renderRoom)
 }
 function leaveRoom(){
- room.hidden=true;cancelAnimationFrame(frameId);goal=null
+ room.hidden=true;cancelAnimationFrame(frameId)
+ clearControls()
 }
-room.querySelector('button').onclick=terminal
+const use=$('#use')
+room.querySelector('button').onclick=gear
+use.onclick=interact
 function near(){
- return sites.find(([,x,y,a,b])=>Math.hypot(player.x-a,player.y-b)<85)
+ return sites.filter((s,i)=>i<4||data.rooms[i-4]).map(s=>[s,Math.hypot(player.x-s[3],player.y-s[4])]).sort((a,b)=>a[1]-b[1]).find(([s,d])=>d<110)?.[0]
 }
 function interact(){
- if(!room.hidden&&near())near()[5]()
+ if(menu.hidden&&!active&&near())near()[5]()
 }
 addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyE')interact()})
-view.onpointerdown=e=>{
- const r=view.getBoundingClientRect(),x=(e.clientX-r.left)*1671/r.width,y=(e.clientY-r.top)*941/r.height
- const site=sites.find(([,a,b],i)=>Math.abs(a-x)<[173,152,80,170,235,150,144][i]&&Math.abs(b-y)<[140,150,65,112,148,160,145][i])
- goal=site?{x:site[3],y:site[4],site}:{x,y}
-}
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
 let previous=0
 function renderRoom(t){
  if(room.hidden)return
  frameId=requestAnimationFrame(renderRoom)
  const step=Math.min(20,(t-previous)*.48);previous=t
- let vx=(keys.KeyD||0)-(keys.KeyA||0),vy=(keys.KeyS||0)-(keys.KeyW||0)
- if(vx||vy)goal=null
- if(goal){
- goal.y=clamp(goal.y,460,850)
- goal.x=clamp(goal.x,goal.y>505?610:345,goal.y>505?1090:1270)
- vx=goal.x-player.x;vy=goal.y-player.y
- if(Math.hypot(vx,vy)<=step){
- const s=goal.site;goal=null
- if(s){s[5]();return}
- }else if(goal.y>505&&(player.x<610||player.x>1090))vy=0
- else if(player.y>505&&(goal.x<610||goal.x>1090))vx=0
- }
+ if(!menu.hidden||active)return
+ const vx=dx+(keys.KeyD||0)-(keys.KeyA||0),vy=dy+(keys.KeyS||0)-(keys.KeyW||0)
  const length=Math.hypot(vx,vy)
- if(length){
+ if(length>.06){
  face=Math.abs(vx)>Math.abs(vy)?(vx<0?3:2):+(vy>0)
- const scale=(goal?Math.min(step,length):step)/length
- player.y=clamp(player.y+vy*scale,460,player.x<610||player.x>1090?505:850)
- player.x=clamp(player.x+vx*scale,player.y>505?610:345,player.y>505?1090:1270)
+ const scale=step/Math.max(1,length)
+ // The two alcoves connect through the walkway below the dividers.
+ const x=player.x,y=player.y
+ const across=y>=856
+ player.x=clamp(x+vx*scale,across?100:y<=508?345:x<610?100:x>1130?1330:610,
+   across?1570:y<=508?1270:x<610?480:x>1130?1570:1130)
+ const side=player.x<610||player.x>1130
+ if(side&&y>508){
+   player.y=clamp(y+vy*scale,856,884)
+ }else{
+   player.y=clamp(y+vy*scale,455,side?508:884)
+ }
  }
  if(!flat.naturalWidth)return
  ctx.drawImage(flat,0,0,1671,941)
@@ -113,7 +106,9 @@ function renderRoom(t){
  ctx.drawImage(spr,f*spr.width/4,0,spr.width/4,spr.height,-81,-216,162,216);ctx.restore()
  }
  const out=room.querySelector('output')
- if(t>until)out.textContent=focus?'E  /  '+focus[0]:''
+ use.hidden=!focus
+ if(focus)use.textContent=focus[0]+' ›'
+ if(t>until||length>.1)out.textContent=''
 }
-room.querySelector('output').onclick=interact
+
 home();requestAnimationFrame(frame)
