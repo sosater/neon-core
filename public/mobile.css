@@ -22,3 +22,5 @@ main{z-index:4}
 section{font-size:clamp(11px,3.4dvh,20px)}
 @media(max-height:350px){section{width:72vw;padding:2dvh}section button{padding:1.2dvh;min-height:31px}}
 main{z-index:5;backdrop-filter:blur(3px)}
+#reload{position:absolute;right:calc(max(6%,env(safe-area-inset-right)) + max(54px,13dvh));top:3%;width:auto;min-width:80px;text-align:center;padding:1.6dvh 12px;min-height:40px;color:#ffe7bd;border:1px solid #aa996f90;border-radius:6px;background:linear-gradient(#edb65f,#edb65f) bottom left/var(--progress) 3px no-repeat,#090e1dd9;font-size:clamp(12px,3.3dvh,20px)}
+#fire:active{border-color:#fbc57c;background:#6c4126bb}

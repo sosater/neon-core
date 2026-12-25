@@ -7,22 +7,6 @@ function fillStreet(){
  foes=[[245,180],[340,212],[500,133],[599,96],[335,311],[624,198]].map(([x,y],i)=>({x,y,hp:60,a:0,cd:1,base:y,i}))
  loot=[[133,145],[253,66],[336,295],[504,77],[610,108]].map(([x,y])=>({x,y,chip:true}))
 }
-function fighter(o,t){
- const hero=o===p, img=people[hero?data.hero:1]
- if(!img.naturalWidth)return
- const walking=hero?(dx||dy||keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD):true
- const f=Math.abs(Math.sin(o.a))>.8?(Math.sin(o.a)>0?1:0):2+(walking?Math.floor(t/155)%2:0)
- const h=hero?45:39
- g.save();g.translate(o.x,o.y)
- g.fillStyle='#030416ba';g.beginPath();g.ellipse(0,10,10,3,0,0,7);g.fill()
- g.save()
- if(Math.cos(o.a)<0)g.scale(-1,1)
- g.drawImage(img,f*img.width/4,0,img.width/4,img.height,-h*.375,15-h,h*.75,h)
- g.restore()
- g.rotate(o.a)
- rect(5,-2,11,3,ink);rect(6,-2,9,1,hero?cyan:pink)
- g.restore()
-}
 function drawStreet(t,target){
  if(!street.naturalWidth){rect(0,0,W,H,ink);return}
  const zoom=Math.max(1,W/680,H/360)
@@ -37,11 +21,6 @@ function drawStreet(t,target){
  glow(o.x,o.y,13,col);g.save();g.translate(o.x,o.y+Math.sin(t*.005)*1.6);g.rotate(.785)
  rect(-3,-3,6,6,col);rect(-2,-2,4,4,ink);g.restore()
  }
- for(const o of [...foes,p].sort((a,b)=>a.y-b.y)){
- fighter(o,t)
- if(o===p){g.fillStyle=cyan;g.font='bold 9px sans-serif';g.fillText('⌄',p.x-3,p.y-25)}
- else rect(o.x-8,o.y-23,16*o.hp/60,1.8,o===target?gold:pink)
- }
- for(const s of shots){rect(s.x-1,s.y-1,3,3,s.bad?pink:cyan);glow(s.x,s.y,7,s.bad?pink:cyan)}
+ drawCombat(t,target)
  g.restore()
 }

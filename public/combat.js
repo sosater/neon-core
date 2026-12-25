@@ -1,0 +1,145 @@
+// Combat uses seconds of unpaused simulation time. World coordinates are at the body.
+const arms=[
+ {capacity:12,cycle:.29,load:1.4,spread:[0],speed:710},
+ {capacity:5,cycle:.77,load:2.4,spread:[-.104,0,.104],speed:570}
+]
+const reloadBtn=$('#reload')
+let queuedFire=false, impacts=[],combatTime=0
+function armActor(o,index){
+ Object.assign(o,{gun:index,ammo:arms[index].capacity,reload:null,raise:0,
+   age:Infinity,walked:0,moving:false,vx:0,vy:0,hitTime:-1})
+}
+function initFight(){
+ combatTime=0;impacts=[];queuedFire=false
+ armActor(p,data.gun)
+ for(const o of foes)armActor(o,0)
+}
+function stepActor(o,x,y){
+ const before={x:o.x,y:o.y}
+ move(o,x,y)
+ const length=dist(o,before)
+ o.moving=length>.001
+ o.walked+=length
+ if(o.moving)o.heading=Math.atan2(o.y-before.y,o.x-before.x)
+}
+function walkPlayer(dt){
+ const x=dx+(keys.KeyD||0)-(keys.KeyA||0)
+ const y=dy+(keys.KeyS||0)-(keys.KeyW||0)
+ const length=Math.hypot(x,y)
+ const speed=[46,35,48][data.hero]*(data.mods.includes(1)?1.25:1)
+ const drive=length<.09?0:speed/Math.max(1,length)
+ const response=1-Math.exp(-dt*(drive?12:19))
+ p.vx+=(x*drive-p.vx)*response;p.vy+=(y*drive-p.vy)*response
+ if(!drive&&Math.hypot(p.vx,p.vy)<1)p.vx=p.vy=0
+ stepActor(p,p.vx*dt,p.vy*dt)
+ if(p.moving&&p.raise<.1)p.a=p.heading
+}
+function reloadWeapon(o){
+ if(o.reload!==null||o.ammo===arms[o.gun].capacity)return
+ if(o.age<(o.gun?.34:.15)){o.reloadRequested=true;return}
+ o.reloadRequested=false
+ o.reload=0
+}
+reloadBtn.onclick=()=>{if(active)reloadWeapon(p)}
+function weaponStep(o,dt,aiming,trigger){
+ const config=arms[o.gun]
+ o.age+=dt
+ if(!o.ammo||o.reloadRequested)reloadWeapon(o)
+ if(o.reload!==null){
+   o.reload+=dt/(config.load-(o.gun?.32*o.ammo:0))
+   if(o.reload<1)return
+   o.ammo=config.capacity;o.reload=null;o.raise=.5
+ }
+ o.raise=clamp(o.raise+dt*(aiming||trigger||o.age<.62?5.4:-3.8),0,1)
+ if(!trigger||o.raise<1||o.age<config.cycle/(o===p&&data.hero===2?1.35:1))return
+ o.age=0;o.ammo--
+ const damage=o===p?24*(1+.1*data.rooms[0]):14+zone*5
+ for(const offset of config.spread){
+   const angle=o.a+offset
+   shots.push({x:o.x,y:o.y,angle,damage,bad:o!==p,
+     speed:o===p?config.speed:345,range:o.gun?155:255})
+ }
+ if(o===p)queuedFire=false
+ else o.cd=1.55
+}
+function fight(dt,t){
+ combatTime+=dt
+ walkPlayer(dt)
+ const reach=(p.gun?95:145)+40*data.mods.includes(2)
+ const target=foes.filter(o=>dist(o,p)<reach&&visible(o)).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+ if(target)p.a=Math.atan2(target.y-p.y,target.x-p.x)
+ else if(p.moving&&p.age>.18)p.a=p.heading
+ weaponStep(p,dt,!!target,queuedFire||firing||keys.Space)
+ for(const o of foes){
+   const alert=dist(p,o)<128&&visible(o)
+   if(alert){
+     o.cd-=dt
+     o.a=Math.atan2(p.y-o.y,p.x-o.x)
+     const stride=dist(p,o)>65?dt*18:0
+     stepActor(o,stride*Math.cos(o.a),stride*Math.sin(o.a))
+   }else{
+     stepActor(o,0,clamp((o.base+22*Math.sin(combatTime+o.i)-o.y)*2,-14,14)*dt)
+     if(o.moving)o.a=o.heading
+     o.cd=Math.max(o.cd,.6)
+   }
+   weaponStep(o,dt,alert,alert&&o.cd<=0)
+ }
+ impacts=impacts.filter(i=>combatTime-i.when<.16)
+ shots=shots.filter(s=>advanceRound(s,dt))
+ const capacity=arms[p.gun].capacity
+ reloadBtn.textContent=p.reload===null?'↻ '+p.ammo+' / '+capacity:'↻ '+Math.floor(100*p.reload)+'%'
+ reloadBtn.style.setProperty('--progress',100*(p.reload??(p.ammo/capacity))+'%')
+ return target?.hp>0?target:null
+}
+// Small substeps prevent fast rounds crossing walls or actors between frames.
+function advanceRound(s,dt){
+ let travel=Math.min(s.speed*dt,s.range)
+ while(travel>0){
+   const d=Math.min(2,travel)
+   s.x+=Math.cos(s.angle)*d;s.y+=Math.sin(s.angle)*d
+   travel-=d;s.range-=d
+   const wall=blocked(s.x,s.y)
+   const hit=!wall&&(s.bad?[p]:foes).find(o=>o.hp>0&&dist(s,o)<8)
+   if(hit){hit.hp-=s.damage;hit.hitTime=combatTime}
+   if(hit||wall){
+     impacts.push({x:s.x,y:s.y-8,when:combatTime,angle:s.angle})
+     return false
+   }
+ }
+ return s.range>0
+}
+function drawCombat(t,target){
+ for(const o of [...foes,p].sort((a,b)=>a.y-b.y)){
+   const hero=o===p
+   const angle=o.raise>.1||!o.moving?o.a:o.heading
+   const face=Math.abs(Math.sin(angle))>.8?(Math.sin(angle)>0?1:0):(Math.cos(angle)<0?3:2)
+   g.fillStyle='#030416aa';g.beginPath();g.ellipse(o.x,o.y+10,10,3,0,0,7);g.fill()
+   drawWalker(g,hero?data.hero:1,o.x,o.y+10,hero?34:31,face,o.walked,o.moving,t,true)
+   drawGun(g,o,combatTime*1000,o.gun,o.raise,o.reload,o.age)
+   if(!hero){
+     rect(o.x-8,o.y-25,16,2,ink)
+     rect(o.x-8,o.y-25,16*o.hp/(60+30*zone),1.5,pink)
+   }else{
+     g.fillStyle=cyan;g.font='bold 9px sans-serif';g.fillText('⌄',p.x-3,p.y-25)
+   }
+ }
+ for(const i of impacts){
+   const elapsed=combatTime-i.when
+   g.save();g.globalAlpha=1-elapsed/.16
+   for(let j=0;j<5;j++){
+     const a=i.angle+1.5+j*.8
+     const r=elapsed*(45+j*10)
+     rect(i.x+r*Math.cos(a),i.y+r*Math.sin(a)+elapsed*elapsed*70,1.3,1,j%2?'#ffbf57':'#fff4d8')
+   }
+   g.restore()
+ }
+ if(target){
+   g.save();g.translate(target.x,target.y-7)
+   g.strokeStyle='#ff3039';g.shadowColor='#210000';g.shadowBlur=3;g.lineWidth=1.25
+   const r=combatTime-target.hitTime<.09?6:8
+   for(let n=0;n<4;n++){
+     g.beginPath();g.arc(0,0,r,.26,1.31);g.moveTo(r-2,0);g.lineTo(r+2,0);g.stroke();g.rotate(Math.PI/2)
+   }
+   rect(-1,-1,2,2,'#ff3039');g.restore()
+ }
+}

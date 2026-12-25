@@ -8,13 +8,13 @@ const [flat,middle,full,...people]=['art0','base1','base2','art1','hero0','hero1
 })
 data.rooms??=[0,0,0]
 data.plans??=0
-let player={x:840,y:590},face=0,until=0,love=0,frameId
+let player={x:840,y:590},face=0,until=0,frameId
 const names=['Верстак','Медблок','Кровать']
 const sites=[
  ['ПК',1120,340,1090,478,build],
  ['Лифт',1470,710,1460,858,map],
- ['Кот',688,525,700,554,()=>{love=performance.now()+2200;toast('Мур-р-р…')}],
- ['Диван',615,305,550,460,()=>toast('Отдых на диване • здоровье восстановлено')],
+ ['Погладить',688,525,727,564,()=>beginActivity(true)],
+ ['Лечь',615,305,560,460,()=>beginActivity(false)],
  ['Верстак',295,693,355,854,gear],
  ['Медблок',1490,330,1260,470,()=>shop("Медблок • установка имплантов")],
  ['Кровать',190,335,355,465,rest]
@@ -51,21 +51,67 @@ function near(){
  return sites.filter((s,i)=>i<4||data.rooms[i-4]).map(s=>[s,Math.hypot(player.x-s[3],player.y-s[4])]).sort((a,b)=>a[1]-b[1]).find(([s,d])=>d<110)?.[0]
 }
 function interact(){
- if(menu.hidden&&!active&&near())near()[5]()
+ if(!menu.hidden||active)return
+ if(activity){activity.waking=true;return}
+ near()?.[5]()
 }
 addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyE')interact()})
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
-let previous=0
+let previous=0, stride=0, velocityX=0,velocityY=0,activity=null
+function beginActivity(pet){
+ const x=pet?788:612,y=pet?577:383
+ activity={pet,x,y,origin:{...player},elapsed:0,walk:Math.max(120,Math.hypot(x-player.x,y-player.y)/.24),pose:0}
+ clearControls()
+ velocityX=velocityY=0
+ until=0
+ room.querySelector('button').hidden=true
+}
+function advanceActivity(dt,input){
+ const a=activity
+ if(a.pose>0&&input>.26)a.waking=true
+ if(a.elapsed<a.walk&&!a.waking){
+   a.elapsed=Math.min(a.walk,a.elapsed+dt)
+   const f=a.elapsed/a.walk
+   const x=a.x-a.origin.x,y=a.y-a.origin.y
+   player.x=a.origin.x+x*f;player.y=a.origin.y+y*f
+   face=Math.abs(x)>Math.abs(y)?(x<0?3:2):+(y>0)
+ }else if(!a.waking){
+   a.pose=Math.min(a.pet?3450:1950,a.pose+dt)
+   if(a.pet&&a.pose===3450){a.pose=650;a.waking=true}
+ }else if(a.pose>0){
+   if(a.pet&&a.pose>960)a.pose=960
+   a.pose=Math.max(0,a.pose-dt*(a.pet?1.15:1.75))
+ }else{
+   face=1
+   const x=a.origin.x-player.x,y=a.origin.y-player.y
+   const remain=Math.hypot(x,y)
+   if(remain<.27*dt+1){
+     player={...a.origin};activity=null
+     room.querySelector('button').hidden=false
+   }else{
+     player.x+=x/remain*.27*dt;player.y+=y/remain*.27*dt
+   }
+ }
+}
 function renderRoom(t){
  if(room.hidden)return
  frameId=requestAnimationFrame(renderRoom)
- const step=Math.min(20,(t-previous)*.48);previous=t
+ const dt=Math.min(50,t-previous);previous=t
  if(!menu.hidden||active)return
- const vx=dx+(keys.KeyD||0)-(keys.KeyA||0),vy=dy+(keys.KeyS||0)-(keys.KeyW||0)
- const length=Math.hypot(vx,vy)
- if(length>.06){
+ const before={...player}
+ const ix=dx+(keys.KeyD||0)-(keys.KeyA||0),iy=dy+(keys.KeyS||0)-(keys.KeyW||0)
+ const input=Math.hypot(ix,iy)
+ const strength=input>.09?Math.min(1,(input-.09)/.91)/input:0
+ const blend=1-Math.exp(-dt/(strength?88:54))
+ velocityX+=(ix*strength-velocityX)*blend
+ velocityY+=(iy*strength-velocityY)*blend
+ if(activity){
+   advanceActivity(dt,input)
+   velocityX=velocityY=0
+ }else if(Math.hypot(velocityX,velocityY)>.02){
+ const vx=velocityX,vy=velocityY
  face=Math.abs(vx)>Math.abs(vy)?(vx<0?3:2):+(vy>0)
- const scale=step/Math.max(1,length)
+ const scale=dt*.24
  // The two alcoves connect through the walkway below the dividers.
  const x=player.x,y=player.y
  const across=y>=856
@@ -96,19 +142,18 @@ function renderRoom(t){
  const focus=near()
  if(focus)lamp(focus[1],focus[2],190,'#bdeaff33')
  ctx.globalCompositeOperation='source-over'
- if(t<love){ctx.fillStyle=pink;ctx.font='45px monospace';ctx.fillText('♥',675,430+(love-t)/45)}
- const spr=people[data.hero],{x,y}=player
- ctx.fillStyle='#030416ad';ctx.beginPath();ctx.ellipse(x,y,54,13,0,0,7);ctx.fill()
- if(spr.naturalWidth){
- let f=face<2?face:2+(length?Math.floor(t/150)%2:0)
- ctx.save();ctx.translate(x,y+34-(length?Math.abs(Math.sin(t*.021))*7:0))
- if(face===3)ctx.scale(-1,1)
- ctx.drawImage(spr,f*spr.width/4,0,spr.width/4,spr.height,-81,-216,162,216);ctx.restore()
+ const moving=Math.hypot(player.x-before.x,player.y-before.y)
+ stride+=moving
+ if(activity?.pose>0)homePose(ctx,data.hero,activity.pet,activity.pose,t)
+ else{
+   ctx.fillStyle='#030416ad';ctx.beginPath();ctx.ellipse(player.x,player.y,50,12,0,0,7);ctx.fill()
+   drawWalker(ctx,data.hero,player.x,player.y,170,face,stride,moving>.04,t)
  }
  const out=room.querySelector('output')
- use.hidden=!focus
- if(focus)use.textContent=focus[0]+' ›'
- if(t>until||length>.1)out.textContent=''
+ use.hidden=activity?activity.waking:!focus
+ if(activity)use.textContent=activity.pose<500?'Отмена':activity.pet?'Встать':'Проснуться'
+ else if(focus)use.textContent=focus[0]+' ›'
+ if(t>until||input>.1)out.textContent=''
 }
 
 home();requestAnimationFrame(frame)
