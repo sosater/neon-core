@@ -34,15 +34,15 @@ function build(){
 function toast(text){
  room.querySelector('output').textContent=text;until=performance.now()+3500
 }
-function home(note='Джойстик слева • Подойди к ПК или лифту'){
+function home(note='Веди пальцем слева • Подойди к ПК или лифту'){
  try{localStorage.neon01=JSON.stringify(data)}catch{note='Сохранение недоступно'}
- active=false;menu.hidden=ui.hidden=true;room.hidden=false;pad.hidden=false;clearControls()
+ active=false;menu.hidden=ui.hidden=true;room.hidden=false;runButton.hidden=false;clearControls();setRun(false)
  room.querySelector('span').textContent='87  /  '+heroes[data.hero]+'   •   €$ '+data.cash
  toast(note);cancelAnimationFrame(frameId);frameId=requestAnimationFrame(renderRoom)
 }
 function leaveRoom(){
  room.hidden=true;cancelAnimationFrame(frameId)
- clearControls()
+ clearControls();setRun(false)
 }
 const use=$('#use')
 room.querySelector('button').onclick=gear
@@ -61,7 +61,7 @@ let previous=0, stride=0, velocityX=0,velocityY=0,activity=null
 function beginActivity(pet){
  const x=pet?788:612,y=pet?577:383
  activity={pet,x,y,origin:{...player},elapsed:0,walk:Math.max(120,Math.hypot(x-player.x,y-player.y)/.24),pose:0}
- clearControls()
+ clearControls();setRun(false)
  velocityX=velocityY=0
  until=0
  room.querySelector('button').hidden=true
@@ -105,13 +105,14 @@ function renderRoom(t){
  const blend=1-Math.exp(-dt/(strength?88:54))
  velocityX+=(ix*strength-velocityX)*blend
  velocityY+=(iy*strength-velocityY)*blend
+ runButton.hidden=!!activity
  if(activity){
    advanceActivity(dt,input)
    velocityX=velocityY=0
  }else if(Math.hypot(velocityX,velocityY)>.02){
  const vx=velocityX,vy=velocityY
  face=Math.abs(vx)>Math.abs(vy)?(vx<0?3:2):+(vy>0)
- const scale=dt*.24
+ const scale=dt*.24*(running()?1.72:1)
  // The two alcoves connect through the walkway below the dividers.
  const x=player.x,y=player.y
  const across=y>=856
@@ -143,11 +144,12 @@ function renderRoom(t){
  if(focus)lamp(focus[1],focus[2],190,'#bdeaff33')
  ctx.globalCompositeOperation='source-over'
  const moving=Math.hypot(player.x-before.x,player.y-before.y)
- stride+=moving
+ const sprinting=running()&&!activity&&moving>.04
+ stride+=moving/(sprinting?1.26:1)
  if(activity?.pose>0)homePose(ctx,data.hero,activity.pet,activity.pose,t)
  else{
    ctx.fillStyle='#030416ad';ctx.beginPath();ctx.ellipse(player.x,player.y,50,12,0,0,7);ctx.fill()
-   drawWalker(ctx,data.hero,player.x,player.y,170,face,stride,moving>.04,t)
+   drawWalker(ctx,data.hero,player.x,player.y,170,face,stride,moving>.04,t,false,sprinting)
  }
  const out=room.querySelector('output')
  use.hidden=activity?activity.waking:!focus

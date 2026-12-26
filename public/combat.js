@@ -19,14 +19,15 @@ function stepActor(o,x,y){
  move(o,x,y)
  const length=dist(o,before)
  o.moving=length>.001
- o.walked+=length
+ o.walked+=length/(o.sprinting?1.26:1)
  if(o.moving)o.heading=Math.atan2(o.y-before.y,o.x-before.x)
 }
 function walkPlayer(dt){
  const x=dx+(keys.KeyD||0)-(keys.KeyA||0)
  const y=dy+(keys.KeyS||0)-(keys.KeyW||0)
  const length=Math.hypot(x,y)
- const speed=[46,35,48][data.hero]*(data.mods.includes(1)?1.25:1)
+ p.sprinting=running()&&length>.09
+ const speed=(p.sprinting?1.72:1)*[46,35,48][data.hero]*(data.mods.includes(1)?1.25:1)
  const drive=length<.09?0:speed/Math.max(1,length)
  const response=1-Math.exp(-dt*(drive?12:19))
  p.vx+=(x*drive-p.vx)*response;p.vy+=(y*drive-p.vy)*response
@@ -114,7 +115,7 @@ function drawCombat(t,target){
    const angle=o.raise>.1||!o.moving?o.a:o.heading
    const face=Math.abs(Math.sin(angle))>.8?(Math.sin(angle)>0?1:0):(Math.cos(angle)<0?3:2)
    g.fillStyle='#030416aa';g.beginPath();g.ellipse(o.x,o.y+10,10,3,0,0,7);g.fill()
-   drawWalker(g,hero?data.hero:1,o.x,o.y+10,hero?34:31,face,o.walked,o.moving,t,true)
+   drawWalker(g,hero?data.hero:1,o.x,o.y+10,hero?34:31,face,o.walked,o.moving,t,true,o.sprinting)
    drawGun(g,o,combatTime*1000,o.gun,o.raise,o.reload,o.age)
    if(!hero){
      rect(o.x-8,o.y-25,16,2,ink)
