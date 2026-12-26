@@ -177,7 +177,8 @@ function drawCombat(t,target){
      rect(o.x-8,bar,16,2,ink)
      rect(o.x-8,bar,16*o.hp/o.maxHp,1.5,pink)
    }else{
-     drawWalker(g,data.hero,o.x,o.y+10,34,face,o.walked,o.moving,t,true,o)
+     const hip=drawWalker(g,data.hero,o.x,o.y+10,34,face,o.walked,o.moving,t,true,o)
+     if(hip)drawGun(g,o,combatTime*1000,hip)
      g.fillStyle=cyan;g.font='bold 9px sans-serif';g.fillText('⌄',p.x-3,p.y-25)
    }
  }

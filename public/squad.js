@@ -1,42 +1,85 @@
+// Each row contains low ready, sprint, carry and aimed poses.
+const squadAtlas=new Image()
+squadAtlas.src='squad.png'
 const squad=[
- {gun:2,hp:52,size:34,pace:46,stop:44,burst:3,delay:1.75,skin:3},
- {gun:0,hp:60,size:34,pace:32,stop:76,burst:1,delay:1.55,skin:4},
- {gun:3,hp:95,size:35,pace:28,stop:97,burst:2,delay:1.85,skin:5}
+ {skin:3,gun:2,hp:52,size:32,pace:46,stop:44,burst:3,delay:1.75,drive:1.15,
+  top:10,belt:164,knee:244,boot:298,end:325,center:228,leg:253,width:45,toe:297,
+  runX:574,carryX:933,aimX:1262,muzzle:1390},
+ {skin:4,gun:0,hp:60,size:33,pace:32,stop:76,burst:1,delay:1.55,drive:.84,
+  top:343,belt:501,knee:576,boot:627,end:654,center:221,leg:244,width:43,toe:286,
+  runX:570,carryX:930,aimX:1258,muzzle:1386},
+ {skin:5,gun:3,hp:95,size:37,pace:28,stop:97,burst:2,delay:1.85,drive:.93,
+  top:671,belt:855,knee:928,boot:976,end:1007,center:216,leg:252,width:56,toe:294,
+  runX:567,carryX:929,aimX:1254,muzzle:1421}
 ]
+// All squad landmarks, including the fall cels, use the original 1536px atlas.
+function squadPatch(ctx,x,y,w,h,dx,dy,dw,dh){
+ const sheet=actorSheet(squadAtlas),unit=sheet.width/1536
+ ctx.drawImage(sheet,x*unit,y*unit,w*unit,h*unit,dx,dy,dw,dh)
+}
 function drawSquad(o){
- const id=o.role.skin,side=Math.cos(o.a)<0?-1:1
- const phase=o.walked/(o.role.size*.76)
+ const r=o.role
+ if(!squadAtlas.naturalWidth)return
+ const side=Math.cos(o.a)<0?-1:1, s=r.size/(r.end-r.top)
+ const phase=o.walked/(r.size*.76)%1
+ const bob=o.moving?7*Math.sin(phase*Math.PI*4):2*Math.sin(combatTime*3+o.i)
  const aiming=o.raise>.45&&o.reload===null
- const angle=aiming?Math.atan2(Math.sin(o.a),Math.abs(Math.cos(o.a))):o.reload!==null?-.44:o.moving?.26:.86
- const width=o.gun===3?12:o.gun===2?9:7
- const flash=o.age<.052
- pixels.render(g,o.x,o.y+10,1,side,c=>{
-   const {hip,sway}=stepPixels(c,id,2,phase,o.moving,o.runBlend)
-   const x=o.runBlend*3
-   const y=hip-7
-   const gx=x+(aiming?7:5)-(o.age<.085?1:0)
-   const gy=y+(aiming?Math.sin(angle)*5:3+sway)
-   const dx=Math.cos(angle),dy=Math.sin(angle)
-   const tipX=gx+width*dx,tipY=gy+width*dy
-   if(o.age===0)o.muzzle={x:o.x+tipX*side,y:o.y+10+tipY,when:combatTime}
-   pixels.arm(c,id,[x+2,y],[x+5,y+5],[gx+3*dx,gy+3*dy+1],true)
-   pixels.body(c,id,x*.5,hip-5)
-   pixels.head(c,id,x,hip-15)
-   c.save();c.translate(Math.round(gx),Math.round(gy));c.rotate(angle)
-   pixels.box(c,-2,-2,width+2,3,'#0b0919')
-   pixels.box(c,-1,-2,width-1,1,'#9295b1')
-   pixels.box(c,0,0,2,4,'#101020')
-   if(width>7){
-     pixels.box(c,-6,-1,6,2,'#26233d')
-     pixels.box(c,3,0,2,4,'#12101e')
-     pixels.box(c,4,-1,2,1,'#fb4256')
+ const hip=r.belt+12+bob
+ g.save()
+ g.translate(o.x,o.y+10)
+ g.scale(side*s,s)
+ g.translate(0,-r.end)
+ function patch(x,y,w,h,dx,dy,height=h){
+   squadPatch(g,x,y,w,h,dx,dy,w,height)
+ }
+ function bone(ax,ay,bx,by,start,end){
+   g.save();g.translate(ax,ay);g.rotate(Math.atan2(ax-bx,by-ay))
+   patch(r.leg-r.width/2,start-7,r.width,end-start+14,-r.width/2,-7,Math.hypot(ax-bx,ay-by)+14)
+   g.restore()
+ }
+ function leg(sign){
+   const u=(phase+(sign<0?.5:0))%1
+   let i=1
+   while(u>runKeys[i][0])i++
+   const a=runKeys[i-1],b=runKeys[i]
+   const sample=k=>a[k]+(b[k]-a[k])*(u-a[0])/(b[0]-a[0])
+   const drive=r.drive*(.52+.48*o.runBlend)
+   const x=sign*13
+   const fx=o.moving?sample(1)*310*drive:sign*(aiming?65:34)
+   const fy=r.boot-(o.moving?sample(2)*1.48*drive:0)
+   const angle=o.moving?sample(3)*drive:.24+sign*(aiming?.42:.22)
+   const kx=x+Math.sin(angle)*(r.knee-r.belt),ky=hip+Math.cos(angle)*(r.knee-r.belt)-8
+   bone(x,hip,kx,ky,r.belt+12,r.knee)
+   bone(kx,ky,fx,fy,r.knee,r.boot)
+   g.save();g.translate(fx,fy);g.rotate(o.moving?sample(4)*drive:0)
+   patch(r.leg-23,r.boot-8,r.toe-r.leg+23,r.end-r.boot+8,-23,-8)
+   g.restore()
+ }
+ if(!aiming&&!o.moving&&o.reload===null){
+   patch(110,r.top,210,r.end-r.top,110-r.center,r.top+bob,r.end-r.top-bob)
+   g.restore()
+   return
+ }
+ leg(-1);leg(1)
+ g.translate(0,hip)
+ if(aiming){
+   const kick=Math.max(0,1-o.age/.115)
+   g.translate(-kick*10,0)
+   const angle=Math.sin(o.a)*.48-kick*.08
+   g.rotate(angle)
+   if(o.age===0){
+     const x=r.muzzle-r.aimX,y=r.top+82-r.belt-12
+     o.muzzle={x:o.x+side*s*(x*Math.cos(angle)-y*Math.sin(angle)-10),
+       y:o.y+10+s*(hip-r.end+x*Math.sin(angle)+y*Math.cos(angle)),when:combatTime}
    }
-   if(flash){
-     pixels.box(c,width,-1,6,2,'#ff912a')
-     pixels.box(c,width+1,-3,2,6,'#ffaf31')
-     pixels.box(c,width,0,4,1,'#ffffc6')
-   }
-   c.restore()
-   pixels.arm(c,id,[x-3,y],[gx-5,gy+4],[gx,gy+1])
- })
+   const end=r.muzzle+(o.age<.055?54:0)
+   patch(1140,r.top,end-1140,r.belt+14-r.top,1140-r.aimX,r.top-r.belt-12)
+ }else{
+   const fast=o.runBlend>.55&&o.reload===null&&r.gun!==3
+   const x=fast?r.runX:r.carryX
+   const left=fast?410:820
+   g.rotate(o.reload!==null?.18*Math.sin(o.reload*Math.PI):.045*Math.cos(phase*6.28))
+   patch(left,r.top,fast?306:250,r.belt+10-r.top,left-x,r.top-r.belt-12)
+ }
+ g.restore()
 }
