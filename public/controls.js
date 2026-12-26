@@ -33,7 +33,17 @@ function setRun(enabled){
  runButton.setAttribute('aria-pressed',String(enabled))
 }
 setRun(false)
-runButton.onclick=()=>setRun(!sprint)
+// The second touch of a joystick gesture may never produce a click.
+function toggleRun(){
+ if(!runButton.disabled&&!runButton.hidden&&menu.hidden)setRun(!sprint)
+}
+runButton.onpointerdown=e=>{
+ if(e.button!==0)return
+ e.preventDefault()
+ toggleRun()
+}
+// Keyboard and accessibility activation have no preceding pointer press.
+runButton.onclick=e=>{if(e.detail===0&&!e.pointerType)toggleRun()}
 function endStick(e){
  if(e&&e.pointerId!==stick?.id)return
  stick=null;dx=dy=0;pad.hidden=true
