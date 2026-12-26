@@ -47,6 +47,7 @@ function walkPlayer(dt){
  p.vx+=(x*drive-p.vx)*response;p.vy+=(y*drive-p.vy)*response
  if(!drive&&Math.hypot(p.vx,p.vy)<1)p.vx=p.vy=0
  stepActor(p,p.vx*dt,p.vy*dt)
+ if(p.moving)globalThis.sfx?.foot(p,p.walked/(34*walkRig[data.hero].stride))
  updateStamina(dt,p.sprinting&&p.moving)
  if(p.moving&&p.raise<.1)p.a=p.heading
 }
@@ -55,6 +56,7 @@ function reloadWeapon(o){
  if(o.age<(o.gun===1?.34:.15)){o.reloadRequested=true;return}
  o.reloadRequested=false
  o.reload=0
+ if(o.gun!==1)globalThis.sfx?.weapon(o,true)
 }
 reloadBtn.onclick=()=>{if(active)reloadWeapon(p)}
 // Angular error is shared by the pellets. A shot can miss even at rest.
@@ -74,13 +76,16 @@ function weaponStep(o,dt,aiming,trigger,distance=100){
  o.age+=dt
  if(!o.ammo||o.reloadRequested)reloadWeapon(o)
  if(o.reload!==null){
+   const previousReload=o.reload
    o.reload+=dt/(config.load-(o.gun===1?.32*o.ammo:0))
+   if(o.gun===1&&previousReload<.81&&o.reload>=.81)globalThis.sfx?.weapon(o,true)
    if(o.reload<1)return
    o.ammo=config.capacity;o.reload=null;o.raise=.5
  }
  o.raise=clamp(o.raise+dt*(aiming||trigger||o.age<.62?5.4:-3.8),0,1)
  if(!trigger||o.raise<1||o.age<config.cycle/(o===p&&data.hero===2?1.35:1))return
  o.age=0;o.ammo--
+ globalThis.sfx?.weapon(o)
  const damage=o===p?24*(1+.1*data.rooms[0]):(config.damage??14)+zone*5
  const aim=o.a+(o===p?aimError(o,distance):0)
  for(const offset of config.spread){

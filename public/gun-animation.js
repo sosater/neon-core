@@ -25,7 +25,11 @@ const drawGun = (() => {
   const {gun,raise,reload,age}=o
   const {id,scale,runBlend,swing}=hip
   const long=gun===1, loading=reload!=null, r=reload??0
-  const side=Math.cos(o.a)<0?-1:1
+  // Keep the gun on one shoulder across the vertical axis. A tiny change in
+  // joystick X must not mirror a lowered weapon from one hip to the other.
+  const lateral=Math.cos(o.a)
+  const vertical=Math.abs(Math.sin(o.a))>.8
+  const side=!vertical&&lateral<0?-1:1
   const [shadow,cloth,seam]=sleeves[id]
   const atlas=people[id],cut=cuts[id],rig=walkRig[id]
   const unit=atlas.width/900
@@ -48,8 +52,8 @@ const drawGun = (() => {
   const brace=pulse(age,0,.033,.045,long?.235:.164)
   const aim=ease(0,1,raise)
   const chest=pulse(r,0,.14,.91,1)
-  const yaw=Math.atan2(Math.sin(o.a),Math.abs(Math.cos(o.a)))
-  const rear=Math.sin(yaw)<-.76, profile=Math.abs(Math.sin(yaw))<=.76
+  const yaw=Math.atan2(Math.sin(o.a),lateral*side)
+  const rear=vertical&&Math.sin(o.a)<0, profile=!vertical
   // Lean in travel space even while tracking a target behind the player.
   const forward=Math.cos(o.heading??o.a)*side
   const depth=Math.sin(o.heading??o.a)
@@ -60,12 +64,19 @@ const drawGun = (() => {
   const anchorX=-shoulderY*Math.sin(lean)
   const anchorY=shoulderY*Math.cos(lean)*tuck
   const ox=hip.x+side*anchorX,oy=hip.y+anchorY
-  const ready=long?.34:.69
-  const carry=ready+runBlend*.15+(1-runBlend)*.035*Math.sin(t*.003)
+  // Front and back views project the grip near the sternum. Shorten only
+  // the barrel axis, keeping gloves, pump and flash in the same projection.
+  const ready=profile?(long?.34:.69):rear?-.86:(long?.94:1.15)
+  const carry=ready+(profile?0:(rear?.28:-.34)*lateral)+(rear?-1:1)*(runBlend*.15+(1-runBlend)*.035*Math.sin(t*.003))
   const angle=mix(mix(carry,yaw,aim),long?-.21:-.49,chest)-kick*(long?.115:.22)
   const reach=grip-kick*(long?2.25:1.55)
-  const x=mix(mix(4.5,Math.cos(yaw)*reach+2.25*Math.sin(yaw)**2,aim),5.2,chest)
-  const y=mix(mix(2.7+swing*(.22+1.12*runBlend)+runBlend*.7,-.25+Math.sin(yaw)*reach*.83,aim),1.2,chest)-kick*.65
+  const projection=profile?1:mix(.71+.16*Math.abs(lateral),.94,chest)
+  const idleX=profile?4.5:rear?(long?-1.5:-.5):long?-1.35:.65
+  const idleY=2.7+(swing*(.22+1.12*runBlend)+runBlend*.7)*(profile?1:.6)
+  const aimedX=Math.cos(yaw)*reach+(profile?2.25*Math.sin(yaw)**2:rear?1.5:.65)
+  const aimedY=-.25+Math.sin(yaw)*reach*(profile?.83:.55)
+  const x=mix(mix(idleX,aimedX,aim),profile?5.2:-.5,chest)
+  const y=mix(mix(idleY,aimedY,aim),1.2,chest)-kick*.65
   function torso(){
    ctx.save()
    ctx.translate(-anchorX,-anchorY);ctx.rotate(lean)
@@ -85,7 +96,7 @@ const drawGun = (() => {
    ctx.restore()
   }
   const cos=Math.cos(angle),sin=Math.sin(angle)
-  const world=(u,v)=>[x+cos*u-sin*v,y+sin*u+cos*v]
+  const world=(u,v)=>[x+cos*u*projection-sin*v,y+sin*u*projection+cos*v]
   const [muzzleX,muzzleY]=world(barrel,0)
   const [handX,handY]=world(-.1,1.55)
 
@@ -117,7 +128,7 @@ const drawGun = (() => {
    const len=Math.max(.001,Math.hypot(dx,dy))
    // Two-link elbow solution with different depth for the support arm.
    const bend=Math.sqrt(Math.max(.12,(heavy?39:33)-len*len*.25))
-   const outward=profile?(front?-.46:.32):(front?1:-1)
+   const outward=profile?(front?-.46:.32):Math.sign(sx)*(rear?.59:.74)
    const ex=sx+dx*.5+outward*bend*Math.abs(dy)/len
    const ey=sy+dy*.5+bend*(profile?(front?.94:.64):.45)
    const width=(heavy?5.5:3.4)*(front?1:.92)
@@ -190,7 +201,7 @@ const drawGun = (() => {
   supportX=mix(supportX,1.6,belt);supportY=mix(supportY,7,belt)
   const shoulder=profile?(heavy?2.5:1.55):(heavy?5.3:3.6)
   if(!profile&&!rear)torso()
-  arm(profile?shoulder:-shoulder,-.15,supportX,supportY,false)
+  arm(shoulder,-.15,supportX,supportY,false)
   if(profile)torso()
   if(long&&feedTime>0&&feedTime<shellCount&&cycle<.59)part(supportX,supportY-1.25,angle,shell)
   if(!long&&loading){
@@ -201,6 +212,7 @@ const drawGun = (() => {
    if(r>.32&&r<.6)part(supportX-.3,supportY-2.55,angle,magazine)
   }
   part(x,y,angle,()=>{
+   ctx.scale(projection,1)
    if(long){
     box(-5.6,-.6,6.1,2,ink);box(-5.6,-.8,1.2,3.3,ink)
     box(-5.2,-.25,5.6,.8,'#685050')
@@ -222,7 +234,7 @@ const drawGun = (() => {
     box(5.85-pump*1.45,-1.8,.66,.65,brass)
    }
   })
-  arm(profile?-shoulder:shoulder,.3,handX,handY,true)
+  arm(-shoulder,.3,handX,handY,true)
   glove(handX,handY);glove(supportX,supportY)
 
   if(rear)torso()

@@ -1,0 +1,16 @@
+NEON // CORE — environmental effects
+Cropped, filtered, normalized, crossfaded for looping where applicable, encoded to MP3.
+
+rain.mp3 — Falling Rain SFX 1 2016-11-19, valvalion
+https://commons.wikimedia.org/wiki/File:Falling_Rain_SFX_1_2016-11-19.oga
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+purr.mp3 — Cat Purring (Ariadne), Sgerbic
+https://commons.wikimedia.org/wiki/File:Cat_Purring.ogg
+Source and edited purr.mp3 licensed CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+traffic.mp3 — High traffic road sounds, ignasd https://opengameart.org/content/high-traffic-road-sounds
+horn.mp3 — Car horn, ForBrighterWorld24 https://freesound.org/people/ForBrighterWorld24/sounds/885371/
+pc.mp3 — Computer-fan-Tone-Noise-Hum, OrbitalChiller https://freesound.org/people/OrbitalChiller/sounds/432712/
+lamp.mp3 — Fluorescent Light Buzzing, JoelMcDaniel https://freesound.org/people/JoelMcDaniel/sounds/830440/

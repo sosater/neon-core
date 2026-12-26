@@ -149,6 +149,7 @@ function renderRoom(t){
  const sprinting=running()&&!activity&&moving>.04
  updateStamina(dt/1000,sprinting&&input>.09)
  stride+=moving/(1+.49*player.runBlend)
+ if(moving>.04)globalThis.sfx?.foot(player,stride/(170*walkRig[data.hero].stride))
  if(activity?.pose>0)homePose(ctx,data.hero,activity.pet,activity.pose,t)
  else{
    ctx.fillStyle='#030416ad';ctx.beginPath();ctx.ellipse(player.x,player.y,50,12,0,0,7);ctx.fill()
