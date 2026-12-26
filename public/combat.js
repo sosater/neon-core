@@ -164,8 +164,9 @@ function advanceRound(s,dt){
  spent.push(s)
  return false
 }
-function drawCombat(t,target){
+function drawCombat(t,target,trip){
  for(const o of [...foes,p].sort((a,b)=>a.y-b.y)){
+   if(trip&&o===p)continue
    const hero=o===p
    const angle=o.moving?o.heading:o.a
    const face=Math.abs(Math.sin(angle))>.8?(Math.sin(angle)>0?1:0):(Math.cos(angle)<0?3:2)

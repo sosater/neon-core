@@ -94,6 +94,32 @@ function advanceActivity(dt,input){
    }
  }
 }
+function paintRoom(t,trip){
+ const w=Math.min(2100,Math.round(941*W/H))
+ if(view.width!==w)view.width=w
+ const zoom=1.28+(trip?.focus||0)*1.13
+ const x=trip?player.x+(1474-player.x)*trip.focus:player.x
+ const y=trip?player.y-72+(717-player.y+72)*trip.focus:player.y-72
+ ctx.setTransform(zoom,0,0,zoom,-clamp(x*zoom-w/2,0,1671*zoom-w),-clamp(y*zoom-470,0,941*zoom-941))
+ ctx.drawImage(flat,0,0,1671,941)
+ ;[[22,525,546,360],[1330,100,310,396],[33,99,291,403]].forEach(([x,y,w,h],i)=>{
+ const art=[null,middle,full][data.rooms[i]]
+ if(art?.naturalWidth)ctx.drawImage(art,x,y,w,h,x,y,w,h)
+ })
+ ctx.fillStyle='#badcff66'
+ for(let i=0;i<160;i++)ctx.fillRect(350+i*97%930,48+(i*53+t*.25)%152,1,10)
+ const lamp=(x,y,r,color)=>{
+ const a=ctx.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,color);a.addColorStop(1,'transparent')
+ ctx.fillStyle=a;ctx.fillRect(x-r,y-r,r*2,r*2)
+ }
+ ctx.globalCompositeOperation='lighter'
+ lamp(380+t*.35%2600,150,118,'#88ddff55')
+ lamp(920,492,205,'rgba(200,20,150,'+(.055+.045*Math.sin(t*.003))+')')
+ const focus=trip?null:near()
+ if(focus)lamp(focus[1],focus[2],190,'#bdeaff33')
+ ctx.globalCompositeOperation='source-over'
+ return focus
+}
 function renderRoom(t){
  if(room.hidden)return
  frameId=requestAnimationFrame(renderRoom)
@@ -128,23 +154,8 @@ function renderRoom(t){
  }
  }
  if(!flat.naturalWidth)return
- ctx.drawImage(flat,0,0,1671,941)
- ;[[22,525,546,360],[1330,100,310,396],[33,99,291,403]].forEach(([x,y,w,h],i)=>{
- const art=[null,middle,full][data.rooms[i]]
- if(art?.naturalWidth)ctx.drawImage(art,x,y,w,h,x,y,w,h)
- })
- ctx.fillStyle='#badcff66'
- for(let i=0;i<160;i++)ctx.fillRect(350+i*97%930,48+(i*53+t*.25)%152,1,10)
- const lamp=(x,y,r,color)=>{
- const a=ctx.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,color);a.addColorStop(1,'transparent')
- ctx.fillStyle=a;ctx.fillRect(x-r,y-r,r*2,r*2)
- }
- ctx.globalCompositeOperation='lighter'
- lamp(380+t*.35%2600,150,118,'#88ddff55')
- lamp(920,492,205,'rgba(200,20,150,'+(.055+.045*Math.sin(t*.003))+')')
- const focus=near()
- if(focus)lamp(focus[1],focus[2],190,'#bdeaff33')
- ctx.globalCompositeOperation='source-over'
+ const focus=paintRoom(t)
+ use.classList.toggle('at-lift',focus===sites[1])
  const moving=Math.hypot(player.x-before.x,player.y-before.y)
  const sprinting=running()&&!activity&&moving>.04
  updateStamina(dt/1000,sprinting&&input>.09)

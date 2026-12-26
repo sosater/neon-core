@@ -35,3 +35,6 @@ main{z-index:5;backdrop-filter:blur(3px)}
 #fire:active{transform:scale(.94);filter:brightness(1.6)}
 #sprint svg.meter{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);transform:rotate(-90deg);fill:none;stroke:#ffda33;stroke-width:6;stroke-dasharray:100 100;stroke-linecap:round;filter:drop-shadow(0 0 2px #302000)}
 #sprint:disabled{background:#251527cc;color:#ac8592;border-color:#873f55}
+#room canvas{width:min(var(--w),calc(var(--h)*2.231));height:var(--h);object-fit:fill}
+#use.at-lift{right:25%}
+.in-lift #room :is(#overlay,#use,output),.in-lift #sound{visibility:hidden}

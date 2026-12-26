@@ -21,7 +21,7 @@ aside>*{position:absolute;background:#110d26d9;padding:2vh}
 @media(orientation:portrait){body:after{content:'↻ Поверни телефон горизонтально';position:fixed;inset:0;background:#100d23;display:grid;place-items:center;font-size:4vw}}
 #room{position:fixed;inset:0;background:#040311;display:grid;place-items:center}#room canvas{position:static;width:min(100vw,177.58vh);height:auto;image-rendering:auto}#overlay{position:absolute;top:3%;left:6%;right:6%;display:flex;justify-content:space-between;align-items:center;color:#98ffef;pointer-events:none}#overlay>* ,output{background:#070b1dee;border:1px solid #53617a;padding:1.9vh 2.4vh}#overlay button{width:auto;margin:0;pointer-events:auto;color:#98ffef}output{position:absolute;bottom:3%;text-align:center;max-width:85%}output:empty{display:none}section{max-height:96vh;overflow:auto;touch-action:pan-y}section button{touch-action:pan-y}
 #sound{position:fixed;z-index:5;top:3%;left:49%;margin:0;width:auto;padding:1.55dvh 2.5dvh;background:#051021e8;border:1px solid #385476;color:#92ffef;font-size:clamp(12px,3.2dvh,19px)}
-</style><link rel="stylesheet" href="mobile.css">
+</style><link rel="stylesheet" href="mobile.css?v=035">
 <link rel="stylesheet" href="intro.css?v=031">
 <canvas></canvas><aside hidden><div id="hud"></div><button id="exit">❚❚</button><div id="pad"><i></i></div><button id="reload" aria-label="Перезарядить"></button><button id="fire">◎ Огонь</button><div id="tip"></div></aside><main></main>
 <script>
@@ -71,7 +71,7 @@ function shop(note='Установка для всех классов'){
  data.cash-=cost;data.mods.push(i);home('Установлено • '+name)
  }]),['Назад',()=>home()]])}
 function map(){panel('РАЙОНЫ','Вернись к лифту с чипами. Один даст чертёж, три откроют порт.',[
- ['01   Нижний сектор',()=>start(0)],['02   Порт '+(data.open?'':'• закрыт'),()=>data.open&&start(1)],['Назад',()=>home()]])}
+ ['01   Нижний сектор',()=>rideLift(0)],['02   Порт '+(data.open?'':'• закрыт'),()=>data.open&&rideLift(1)],['Назад',()=>home()]])}
 function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),w,h)}
 function glow(x,y,r,color){
  let grad=g.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,color+'66');grad.addColorStop(1,color+'00');rect(x-r,y-r,r*2,r*2,grad)
@@ -119,7 +119,7 @@ function clearControls(){
 fire.onpointerdown=e=>{fire.setPointerCapture(e.pointerId);firing=queuedFire=true}
 fire.onlostpointercapture=()=>firing=false
 onkeydown=e=>{
- if(document.documentElement.classList.contains('intro-active'))return
+ if(transit||document.documentElement.classList.contains('intro-active'))return
  if(active&&e.code==='Space'){e.preventDefault();if(!e.repeat)queuedFire=true}
  if(active&&e.code==='KeyR'&&!e.repeat)reloadWeapon(p)
  keys[e.code]=1;if(e.code==='Escape')pause()}
@@ -142,15 +142,15 @@ function tick(dt,t){
  if(o.chip)count++
  return false
  })
- if(cash&&dist(p,lift)<16)return stop(false)
+ if(cash&&dist(p,lift)<16)return rideLift(zone,true)
  $('#hud').textContent='♥ '+p.hp+'   /   €$ '+cash+'   /   ЧИПЫ '+count+'/3'
  let angle=Math.atan2(lift.y-p.y,lift.x-p.x)
  $('#tip').textContent=cash?'ЛИФТ '+'→↘↓↙←↖↑↗'[(Math.round(angle*4/Math.PI)+8)%8]+' '+Math.round(dist(p,lift))+' м':'ЧИПЫ  ◆  →'
  if(zone)draw(t,target);else drawStreet(t,target)
 }
-function draw(t,target){
+function draw(t,target,trip){
  rect(0,0,W,H,ink)
- g.save();g.translate(-clamp(p.x-W/2,0,680-W),-clamp(p.y-H/2,0,360-H))
+ g.save();districtCamera(trip)
  rect(0,0,680,360,zone?'#143043':'#28213d')
  for(let x=0;x<680;x+=20)for(let y=0;y<360;y+=20){
  rect(x,y,19,19,'#110f2355');rect(x+3,y+3,1,1,'#76649788')
@@ -163,30 +163,31 @@ function draw(t,target){
  rect(x,y+h-2,w,2,col);glow(x+w/2,y+h,43,col)
  for(let i=0;i<4;i++)rect(x+i*5,y,3,2,gold)
  }
- glow(55,180,35,cyan);rect(42,167,26,26,cyan);rect(44,169,22,22,ink)
- g.fillStyle=cyan;g.font='bold 8px monospace';g.fillText('ЛИФТ',45,162)
+ drawPortLift()
  drawFloor()
  for(let o of loot){
  if(combatTime<o.showAt)continue
  let color=o.chip?gold:cyan
  glow(o.x,o.y,19,color);g.save();g.translate(o.x,o.y+Math.sin(t*.005)*2);g.rotate(.785);rect(-4,-4,8,8,color);rect(-2,-2,4,4,ink);g.restore()
  }
- drawCombat(t,target)
+ drawCombat(t,target,trip)
+ if(trip)drawLiftDoor(g,trip,t)
  g.restore()
 }
 let last=0
 function frame(t){
- if(active&&innerWidth>innerHeight)tick(Math.min(.03,(t-last)/1000),t)
+ if(transit)advanceLift(t)
+ else if(active&&innerWidth>innerHeight)tick(Math.min(.03,(t-last)/1000),t)
  else if(!active&&room.hidden)city(t)
  globalThis.sfx?.update()
  last=t;requestAnimationFrame(frame)
 }
-</script><script src="street.js?v=034"></script><script src="walker.js?v=034"></script>
-<script src="gun-animation.js?v=034"></script>
-<script src="squad.js?v=034"></script>
-<script src="impact-animation.js?v=034"></script>
-<script src="ballistics.js?v=034"></script>
-<script src="combat.js?v=034"></script>
-<script src="home-animation.js?v=034"></script>
-<script src="controls.js?v=030"></script><script src="sound.js?v=031"></script><script src="intro.js?v=031"></script><script src="room.js?v=034">
+</script><script src="street.js?v=035"></script><script src="walker.js?v=035"></script>
+<script src="gun-animation.js?v=035"></script>
+<script src="squad.js?v=035"></script>
+<script src="impact-animation.js?v=035"></script>
+<script src="ballistics.js?v=035"></script>
+<script src="combat.js?v=035"></script>
+<script src="home-animation.js?v=035"></script>
+<script src="controls.js?v=030"></script><script src="sound.js?v=035"></script><script src="intro.js?v=031"></script><script src="lift.js?v=035"></script><script src="room.js?v=035">
 </script></html>

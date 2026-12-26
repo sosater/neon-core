@@ -56,8 +56,12 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,opts=fals
  const mix=(a,b)=>a+(b-a)*runBlend
  const drive=opts.drive??1.09
  const lean=opts.lean??.32
- const bounce=moving?mix(4*Math.cos(phase*4*Math.PI),7*drive*Math.sin(phase*4*Math.PI)-3):1.2*Math.sin(t*.0028)
- const sway=side?0:mix(3,5)*swing
+ // In front/back view the foot stroke carries the step. Keep the pelvis
+ // over the direction of travel so shoulders and weapon stay steady.
+ const rise=(side?4:1.15)*Math.cos(phase*4*Math.PI)
+ const flight=(side?7:4.5)*drive*Math.sin(phase*4*Math.PI)-3
+ const bounce=moving?mix(rise,flight):1.2*Math.sin(t*.0028)
+ const sway=side?0:mix(.85,2.4)*swing
  const hip=r.hip+bounce
  const unit=img.width/900
  function sprite(index,l,top,w,h,dx,dy){
@@ -125,7 +129,8 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,opts=fals
  function upper(){
   c.save()
   c.translate(sway,hip)
-  c.rotate(side?mix(moving?.046:0,lean):swing*mix(.024,.061))
+  // Counterbalance the hip shift instead of tilting the head further out.
+  c.rotate(side?mix(moving?.046:0,lean):-sway/(size*1.35))
   if(!side)c.scale(1,1-runBlend*lean*(back?.17:.32))
   const bottom=r.hip+7
   const core=side?(id===1?52:26):r.arm
@@ -141,9 +146,10 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,opts=fals
    const w=sign<0?cx+boundary:225-l
    c.save()
    c.translate(boundary,103-r.hip)
-   c.rotate(side?(sign<0?swing*mix(.086,.36):0):swing*mix(.033,.12))
+   c.rotate(side?(sign<0?swing*mix(.086,.36):0):swing*mix(.009,.044))
    const low=side&&sign===1&&id===0?153:end
-   sprite(frame,l,84,w,low-84,sign<0?-w:0,-19+sign*swing*1.6)
+   const reach=side?1.6:(back?1:-1)*mix(2,3.5)
+   sprite(frame,l,84,w,low-84,sign<0?-w:0,-19+sign*swing*reach)
    c.restore()
   }
   c.restore()

@@ -7,15 +7,13 @@ function fillStreet(){
  foes=[[245,180],[340,212],[500,133],[599,96],[335,311],[624,198]].map(([x,y],i)=>({x,y,hp:60,a:0,cd:1,base:y,i}))
  loot=[[133,145],[253,66],[336,295],[504,77],[610,108]].map(([x,y])=>({x,y,chip:true}))
 }
-function drawStreet(t,target){
+function drawStreet(t,target,trip){
  if(!street.naturalWidth){rect(0,0,W,H,ink);return}
- const zoom=Math.max(1,W/680,H/360)
- g.save();g.scale(zoom,zoom)
- g.translate(-clamp(p.x-W/zoom/2,0,680-W/zoom),-clamp(p.y-H/zoom/2,0,360-H/zoom))
+ g.save();districtCamera(trip)
  g.drawImage(street,0,0,680,360)
  for(let i=0;i<180;i++)rect(i*113%680,(t*.19+i*67)%360,.45,4,'#accaff44')
  glow(lift.x,130,21,cyan)
- g.fillStyle=cyan;g.font='bold 6px monospace';g.fillText('‹  ›',79,92)
+ if(!trip){g.fillStyle=cyan;g.font='bold 6px monospace';g.fillText('‹  ›',79,92)}
  drawFloor()
  for(const o of loot){
  if(combatTime<o.showAt)continue
@@ -23,6 +21,7 @@ function drawStreet(t,target){
  glow(o.x,o.y,13,col);g.save();g.translate(o.x,o.y+Math.sin(t*.005)*1.6);g.rotate(.785)
  rect(-3,-3,6,6,col);rect(-2,-2,4,4,ink);g.restore()
  }
- drawCombat(t,target)
+ drawCombat(t,target,trip)
+ if(trip)drawLiftDoor(g,trip,t)
  g.restore()
 }

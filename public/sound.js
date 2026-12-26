@@ -8,7 +8,7 @@ globalThis.sfx=(()=>{
  let muted=false,ctx,bus,scene='',hornAt=0
  try{muted=localStorage.neonMuted==='1'}catch{}
  const buffers=new Map(),loops=new Map(),steps=new WeakMap()
- const names='sky jet glitch dive landing pc lamp purr step1 step2 step3 step4 run1 run2 run3 pistol shotgun smg rifle reload pump rain traffic horn'.split(' ')
+ const names='lift-call lift-door lift-ride sky jet glitch dive landing pc lamp purr step1 step2 step3 step4 run1 run2 run3 pistol shotgun smg rifle reload pump rain traffic horn'.split(' ')
  const files=names.map(n=>fetch('audio/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))
  function label(){
    btn.textContent=muted?'× ♪':'♪'
@@ -68,7 +68,7 @@ globalThis.sfx=(()=>{
  function update(){
    if(cinematic)return
    if(!ctx||ctx.state!=='running'||muted)return
-   const street=active&&innerWidth>innerHeight,home=!room.hidden&&!active
+   const street=active&&innerWidth>innerHeight,home=!room.hidden&&!active&&!transit
    const next=street?'street':home?'home':'pause'
    if(scene!==next){scene=next;hornAt=ctx.currentTime+5+Math.random()*6}
    bed('rain',street?.34:home?.038:0)
@@ -125,5 +125,15 @@ globalThis.sfx=(()=>{
    bed('sky',0)
    update()
  }
- return {update,foot,weapon,intro,endIntro}
+ function elevator(cue){
+   const [file,level,rate]={
+     call:['lift-call',.43,1],
+     open:['lift-door',.79,1.05],
+     close:['lift-door',.74,.91],
+     ride:['lift-ride',.84,1],
+     arrival:['lift-call',.38,.83]
+   }[cue]
+   play(file,level,0,rate)
+ }
+ return {update,foot,weapon,intro,endIntro,elevator}
 })()

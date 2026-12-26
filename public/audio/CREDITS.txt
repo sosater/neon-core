@@ -62,3 +62,14 @@ and Wind Whipping By.wav, FunWithSound
 https://freesound.org/people/FunWithSound/sounds/361487/
 landing.mp3 — bassy-thud.wav, birdOfTheNorth
 https://freesound.org/people/birdOfTheNorth/sounds/613290/
+
+Lift effects — edited excerpts from Freesound, CC0 1.0.
+High-pass and low-pass filters, volume envelopes, layering, mono MP3.
+lift-call.mp3 — jchamusantana, Elevator Sounds - Passing Floor Beep Sound
+https://freesound.org/people/jchamusantana/sounds/634356/
+lift-door.mp3 — GilPS, Elevator_opening
+https://freesound.org/people/GilPS/sounds/241763/
+lift-ride.mp3 — Yoyodaman234, elevator travel 7b
+https://freesound.org/people/Yoyodaman234/sounds/341196/
+Button and latch on all three — conath, Elevator going down
+https://freesound.org/people/conath/sounds/531791/
