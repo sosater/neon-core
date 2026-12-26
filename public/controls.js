@@ -4,7 +4,30 @@ runButton.setAttribute('aria-label','Бег')
 runButton.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="21" cy="5" r="3" fill="currentColor" stroke="none"/><path d="M7 14l5-5 6 2-5 8 7 3 2 7M17 12l5 5 6-2M13 19l-5 7H3M2 19h4"/></svg>'
 document.body.append(runButton)
 let sprint=false,stick=null
-function running(){return !!(sprint||keys.ShiftLeft||keys.ShiftRight)}
+runButton.insertAdjacentHTML('beforeend','<svg class="meter" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="100"/></svg>')
+const ring=runButton.querySelector('.meter circle')
+let stamina=1, recoveryDelay=0, exhausted=false
+function running(){return !exhausted&&!!(sprint||keys.ShiftLeft||keys.ShiftRight)}
+function updateStamina(dt,draining){
+ const previous=stamina
+ if(draining&&!exhausted){
+   stamina=Math.max(0,stamina-dt/6)
+   recoveryDelay=.8
+   if(stamina<.00001){
+     stamina=0;exhausted=true;setRun(false)
+     runButton.disabled=true
+   }
+ }else{
+   const rest=Math.max(0,dt-recoveryDelay)
+   recoveryDelay=Math.max(0,recoveryDelay-dt)
+   stamina=Math.min(1,stamina+rest/5)
+   if(exhausted&&stamina>=.25){exhausted=false;runButton.disabled=false}
+ }
+ if(previous!==stamina){
+   ring.style.strokeDashoffset=100*(1-stamina)
+   runButton.setAttribute('aria-label','Бег • выносливость '+Math.round(100*stamina)+'%')
+ }
+}
 function setRun(enabled){
  sprint=enabled
  runButton.setAttribute('aria-pressed',String(enabled))
@@ -35,6 +58,8 @@ document.addEventListener('pointermove',e=>{
 })
 for(const event of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(event,endStick)
 window.addEventListener('resize',()=>endStick())
+// Migrate the prototype's previous selection once, then respect later changes.
+if(!data.bulletDefault){data.fireStyle=1;data.bulletDefault=true}
 const fireStyles=[
  ['Прицел','<circle cx="32" cy="32" r="15"/><path d="M32 6v14m0 24v14M6 32h14m24 0h14"/><circle cx="32" cy="32" r="2" fill="currentColor"/>'],
  ['Патрон','<g transform="rotate(36 32 32)"><path d="M25 25v-6Q25 12 32 6Q39 12 39 19V25Z" fill="currentColor"/><path d="M23 30h18v20H23zM23 56h18M29 35v9"/></g><path d="M8 37l8-11M8 26l4-6"/>'],

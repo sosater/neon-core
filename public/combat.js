@@ -33,6 +33,7 @@ function walkPlayer(dt){
  p.vx+=(x*drive-p.vx)*response;p.vy+=(y*drive-p.vy)*response
  if(!drive&&Math.hypot(p.vx,p.vy)<1)p.vx=p.vy=0
  stepActor(p,p.vx*dt,p.vy*dt)
+ updateStamina(dt,p.sprinting&&p.moving)
  if(p.moving&&p.raise<.1)p.a=p.heading
 }
 function reloadWeapon(o){
@@ -42,7 +43,19 @@ function reloadWeapon(o){
  o.reload=0
 }
 reloadBtn.onclick=()=>{if(active)reloadWeapon(p)}
-function weaponStep(o,dt,aiming,trigger){
+// Angular error is shared by the pellets. A shot can miss even at rest.
+// Projected deviation grows with distance, and a moving shooter is less steady.
+function accuracyFactor(gun){
+ return (data.mods?.includes(2) ? .82 : 1)*(data.attachments?.[gun] ? .8 : 1)
+}
+function aimError(o,distance,random=Math.random){
+ const motion=!o.moving?1:o.sprinting?2.45:1.55
+ const sigma=(.046+.000145*distance)*motion*accuracyFactor(o.gun)
+ // Box-Muller sample, bounded to keep the cone facing forward at close range.
+ const noise=Math.sqrt(-2*Math.log(1-random()))*Math.cos(2*Math.PI*random())
+ return clamp(noise*sigma,-.58,.58)
+}
+function weaponStep(o,dt,aiming,trigger,distance=100){
  const config=arms[o.gun]
  o.age+=dt
  if(!o.ammo||o.reloadRequested)reloadWeapon(o)
@@ -55,8 +68,9 @@ function weaponStep(o,dt,aiming,trigger){
  if(!trigger||o.raise<1||o.age<config.cycle/(o===p&&data.hero===2?1.35:1))return
  o.age=0;o.ammo--
  const damage=o===p?24*(1+.1*data.rooms[0]):14+zone*5
+ const aim=o.a+(o===p?aimError(o,distance):0)
  for(const offset of config.spread){
-   const angle=o.a+offset
+   const angle=aim+offset*(o===p?accuracyFactor(o.gun):1)
    shots.push({x:o.x,y:o.y,angle,damage,bad:o!==p,
      speed:o===p?config.speed:345,range:o.gun?155:255})
  }
@@ -70,7 +84,7 @@ function fight(dt,t){
  const target=foes.filter(o=>dist(o,p)<reach&&visible(o)).sort((a,b)=>dist(p,a)-dist(p,b))[0]
  if(target)p.a=Math.atan2(target.y-p.y,target.x-p.x)
  else if(p.moving&&p.age>.18)p.a=p.heading
- weaponStep(p,dt,!!target,queuedFire||firing||keys.Space)
+ weaponStep(p,dt,!!target,queuedFire||firing||keys.Space,target?dist(p,target):reach)
  for(const o of foes){
    const alert=dist(p,o)<128&&visible(o)
    if(alert){

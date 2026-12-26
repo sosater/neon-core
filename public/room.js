@@ -15,7 +15,7 @@ const sites=[
  ['Лифт',1470,710,1460,858,map],
  ['Погладить',688,525,727,564,()=>beginActivity(true)],
  ['Лечь',615,305,560,460,()=>beginActivity(false)],
- ['Верстак',295,693,355,854,gear],
+ ['Верстак',295,693,355,854,workbench],
  ['Медблок',1490,330,1260,470,()=>shop("Медблок • установка имплантов")],
  ['Кровать',190,335,355,465,rest]
 ]
@@ -145,6 +145,7 @@ function renderRoom(t){
  ctx.globalCompositeOperation='source-over'
  const moving=Math.hypot(player.x-before.x,player.y-before.y)
  const sprinting=running()&&!activity&&moving>.04
+ updateStamina(dt/1000,sprinting&&input>.09)
  stride+=moving/(sprinting?1.26:1)
  if(activity?.pose>0)homePose(ctx,data.hero,activity.pet,activity.pose,t)
  else{

@@ -31,3 +31,26 @@ for(const [gun,capacity] of [[0,12],[1,5]]){
   shots.length=0
 }
 console.log('Pistol and shotgun: raise, fire, collision, partial and empty reload passed.')
+
+// Same distribution of trial shots for every build. Target radius is 8 world units.
+function trial(distance,motion,optics=false,attachment=false){
+  let seed=73,hits=0
+  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  context.data.mods=optics?[2]:[]
+  context.data.attachments=[attachment,false]
+  const actor={gun:0,moving:motion>0,sprinting:motion===2}
+  for(let n=0;n<10000;n++){
+    const angle=context.aimError(actor,distance,rng)
+    if(Math.abs(Math.sin(angle)*distance)<8)hits++
+  }
+  return hits/100
+}
+for(const distance of [60,100,140]){
+ const rates=[0,1,2].map(m=>trial(distance,m))
+ console.log(distance,rates,trial(distance,1,true,true))
+ assert.ok(rates[0]<100&&rates[0]>rates[1]&&rates[1]>rates[2])
+ assert.ok(trial(distance,1,true)>rates[1])
+ assert.ok(trial(distance,1,false,true)>rates[1])
+ assert.ok(trial(distance,1,true,true)>trial(distance,1,false,true))
+}
+assert.ok(trial(60,0)>trial(100,0)&&trial(100,0)>trial(140,0))

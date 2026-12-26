@@ -37,16 +37,30 @@ window.visualViewport?.addEventListener('resize',onresize)
 onresize()
 let data={cash:0,hero:0,gun:0,mods:[],open:0}
 try{Object.assign(data,JSON.parse(localStorage.neon01||'{}'))}catch{}
-const heroes=['Нетраннер','Танк','Стрелок'],guns=['Пистолет','Дробовик'],mods=['Броня +40 HP','Сервопривод +25% скорости','Оптика +40 м дальности']
+const heroes=['Нетраннер','Танк','Стрелок'],guns=['Пистолет','Дробовик'],mods=['Броня +40 HP','Сервопривод +25% скорости','Оптика +40 м • −18% разброса']
 function panel(title,note,actions){
  clearControls()
  runButton.hidden=true;ui.hidden=true;menu.hidden=false
  menu.innerHTML='<div><small>2187  /  СЕКТОР 07</small><h1>NEON<b>//</b><br>CORE</h1><small>€$ '+data.cash+'  •  '+heroes[data.hero]+'</small></div><section><small>'+title+'</small><p>'+note+'</p></section>'
  actions.forEach(([label,fn],i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(i===actions.length-1)b.className='go';$('section').append(b)})
 }
+data.attachments??=[false,false]
+function workbench(){
+ const index=data.gun
+ const price=index?450:300
+ const fitted=data.attachments[index]
+ const name=index?'Дульная насадка':'Коллиматор'
+ panel('ВЕРСТАК • '+guns[index], 'Баланс €$ '+data.cash+' • '+name+' уменьшает разброс на 20%. Суммарное снижение сейчас '+Math.round((1-accuracyFactor(index))*100)+'%.',[
+ [fitted?name+' ✓':'Установить • €$ '+price,()=>{
+   if(fitted)return
+   if(data.cash<price){$('section p').textContent='Не хватает €$ '+(price-data.cash);return}
+   data.cash-=price;data.attachments[index]=true
+   home(name+' установлен • разброс −20%')
+ }],['Снаряжение',gear],['В квартиру',()=>home()]])
+}
 function gear(){panel('ЭКИПИРОВКА',['Взлом тайников даёт вдвое больше денег','170 HP, медленное движение','Стреляет на 35% быстрее'][data.hero],[
  ['Класс   ‹ '+heroes[data.hero]+' ›',()=>{data.hero=(data.hero+1)%3;gear()}],
- ['Оружие  ‹ '+guns[data.gun]+' ›',()=>{data.gun^=1;gear()}],['Сохранить',()=>home()]])}
+ ['Оружие  ‹ '+guns[data.gun]+' ›',()=>{data.gun^=1;gear()}],...(data.rooms[0]?[['Обвесы • Верстак',workbench]]:[]),['Сохранить',()=>home()]])}
 function shop(note='Установка для всех классов'){
  panel('КЛИНИКА',note,[...mods.map((name,i)=>[name+(data.mods.includes(i)?' ✓':' • '+(i+1)*(200-20*data.rooms[1])),()=>{
  if(data.mods.includes(i))return

@@ -33,3 +33,5 @@ main{z-index:5;backdrop-filter:blur(3px)}
 #fire[data-skin="1"]{background:#2b0d1dc9;color:#ff7798;border:2px solid #ff476c;box-shadow:inset 0 0 17px #fc245344,0 0 10px #fa195955}
 #fire[data-skin="2"]{background:#131426dc;color:#ffdf9a;border:2px solid #ffc45f;border-radius:24%;box-shadow:inset 0 0 0 4px #171626,inset 0 0 0 5px #ffa83e66}
 #fire:active{transform:scale(.94);filter:brightness(1.6)}
+#sprint svg.meter{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);transform:rotate(-90deg);fill:none;stroke:#ffda33;stroke-width:6;stroke-dasharray:100 100;stroke-linecap:round;filter:drop-shadow(0 0 2px #302000)}
+#sprint:disabled{background:#251527cc;color:#ac8592;border-color:#873f55}
