@@ -98,6 +98,7 @@ const drawGun = (() => {
   const cos=Math.cos(angle),sin=Math.sin(angle)
   const world=(u,v)=>[x+cos*u*projection-sin*v,y+sin*u*projection+cos*v]
   const [muzzleX,muzzleY]=world(barrel,0)
+  if(age===0)o.muzzle={x:ox+side*muzzleX,y:oy+muzzleY,when:combatTime}
   const [handX,handY]=world(-.1,1.55)
 
   // Two hinged segments. The elbow folds toward the belt as the hands draw in.

@@ -60,7 +60,13 @@ function drawSquad(o){
  if(aiming){
    const kick=Math.max(0,1-o.age/.115)
    g.translate(-kick*10,0)
-   g.rotate(Math.sin(o.a)*.48-kick*.08)
+   const angle=Math.sin(o.a)*.48-kick*.08
+   g.rotate(angle)
+   if(o.age===0){
+     const x=r.muzzle-r.aimX,y=r.top+82-r.belt-12
+     o.muzzle={x:o.x+side*s*(x*Math.cos(angle)-y*Math.sin(angle)-10),
+       y:o.y+10+s*(hip-r.end+x*Math.sin(angle)+y*Math.cos(angle)),when:combatTime}
+   }
    const end=r.muzzle+(o.age<.055?54:0)
    patch(1140,r.top,end-1140,r.belt+14-r.top,1140-r.aimX,r.top-r.belt-12)
  }else{

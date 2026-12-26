@@ -6,13 +6,13 @@ const arms=[
  {capacity:20,cycle:.21,load:2,spread:[0],damage:10,speed:475}
 ]
 const reloadBtn=$('#reload')
-let queuedFire=false, impacts=[],combatTime=0
+let queuedFire=false,combatTime=0
 function armActor(o,index){
  Object.assign(o,{gun:index,ammo:arms[index].capacity,reload:null,raise:0,
    age:Infinity,runPhase:0,runBlend:0,walked:0,moving:false,vx:0,vy:0,hitTime:-1})
 }
 function initFight(){
- combatTime=0;impacts=[];queuedFire=false
+ combatTime=0;resetBattlefield();queuedFire=false
  armActor(p,data.gun)
  for(const o of foes){
    o.role=squad[[0,1,0,2,1,2][o.i]]
@@ -90,7 +90,7 @@ function weaponStep(o,dt,aiming,trigger,distance=100){
  const aim=o.a+(o===p?aimError(o,distance):0)
  for(const offset of config.spread){
    const angle=aim+offset*(o===p?accuracyFactor(o.gun):1)
-   shots.push({x:o.x,y:o.y,angle,damage,bad:o!==p,
+   shots.push({x:o.x,y:o.y,fromX:o.x,fromY:o.y,owner:o,fired:combatTime,gun:o.gun,angle,damage,bad:o!==p,
      speed:o===p||o.gun>=2?config.speed:345,range:o.gun===1?155:255})
  }
  if(o===p)queuedFire=false
@@ -126,7 +126,7 @@ function fight(dt,t){
    }
    weaponStep(o,dt,alert&&o.cd<.38,alert&&o.cd<=0)
  }
- impacts=impacts.filter(i=>combatTime-i.when<.16)
+ updateBattlefield()
  shots=shots.filter(s=>advanceRound(s,dt))
  const capacity=arms[p.gun].capacity
  reloadBtn.textContent=p.reload===null?'↻ '+p.ammo+' / '+capacity:'↻ '+Math.floor(100*p.reload)+'%'
@@ -141,14 +141,30 @@ function advanceRound(s,dt){
    s.x+=Math.cos(s.angle)*d;s.y+=Math.sin(s.angle)*d
    travel-=d;s.range-=d
    const wall=blocked(s.x,s.y)
-   const hit=!wall&&(s.bad?[p]:foes).find(o=>o.hp>0&&dist(s,o)<8)
-   if(hit){hit.hp-=s.damage;hit.hitTime=combatTime}
-   if(hit||wall){
-     impacts.push({x:s.x,y:s.y-8,when:combatTime,angle:s.angle})
-     return false
+   const hit=!wall&&(s.bad?[p]:foes).find(o=>o!==s.through&&o.hp>0&&dist(s,o)<8)
+   if(hit){
+     hit.hp-=s.damage;hit.hitTime=combatTime
+     if(!s.bad){
+       strike(hit,s)
+       // A pistol round can exit one light target. Armour and cover stop it.
+       if(s.gun===0&&!s.through&&hit.role.gun!==3){
+         s.through=hit
+         s.damage=Math.round(s.damage*.5)
+         s.range=Math.min(s.range,65)
+         travel=Math.min(travel,s.range)
+         continue
+       }
+     }
    }
+   if(wall||hit?.role?.gun===3){
+     sparks.push({x:s.x,y:s.y-8,when:combatTime,angle:s.angle})
+   }
+   if(hit||wall){s.range=0;break}
  }
- return s.range>0
+ if(s.range>0)return true
+ s.stopped=combatTime
+ spent.push(s)
+ return false
 }
 function drawCombat(t,target){
  for(const o of [...foes,p].sort((a,b)=>a.y-b.y)){
@@ -158,7 +174,7 @@ function drawCombat(t,target){
    g.fillStyle='#030416aa';g.beginPath();g.ellipse(o.x,o.y+10,10,3,0,0,7);g.fill()
 
    if(!hero){
-     drawSquad(o)
+     drawHurtSquad(o)
      const bar=o.y+6-o.role.size
      rect(o.x-8,bar,16,2,ink)
      rect(o.x-8,bar,16*o.hp/o.maxHp,1.5,pink)
@@ -168,16 +184,7 @@ function drawCombat(t,target){
      g.fillStyle=cyan;g.font='bold 9px sans-serif';g.fillText('⌄',p.x-3,p.y-25)
    }
  }
- for(const i of impacts){
-   const elapsed=combatTime-i.when
-   g.save();g.globalAlpha=1-elapsed/.16
-   for(let j=0;j<5;j++){
-     const a=i.angle+1.5+j*.8
-     const r=elapsed*(45+j*10)
-     rect(i.x+r*Math.cos(a),i.y+r*Math.sin(a)+elapsed*elapsed*70,1.3,1,j%2?'#ffbf57':'#fff4d8')
-   }
-   g.restore()
- }
+ drawBallistics()
  if(target){
    g.save();g.translate(target.x,target.y-7)
    g.strokeStyle='#ff3039';g.shadowColor='#210000';g.shadowBlur=3;g.lineWidth=1.25

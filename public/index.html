@@ -134,7 +134,7 @@ function visible(o){
 }
 function tick(dt,t){
  const target=fight(dt,t)
- foes=foes.filter(o=>{if(o.hp>0)return true;loot.push({x:o.x,y:o.y});return false})
+ foes=foes.filter(o=>o.hp>0)
  if(p.hp<=0)return stop(true)
  loot=loot.filter(o=>{
  if(dist(o,p)>13)return true
@@ -165,7 +165,9 @@ function draw(t,target){
  }
  glow(55,180,35,cyan);rect(42,167,26,26,cyan);rect(44,169,22,22,ink)
  g.fillStyle=cyan;g.font='bold 8px monospace';g.fillText('ЛИФТ',45,162)
+ drawFloor()
  for(let o of loot){
+ if(combatTime<o.showAt)continue
  let color=o.chip?gold:cyan
  glow(o.x,o.y,19,color);g.save();g.translate(o.x,o.y+Math.sin(t*.005)*2);g.rotate(.785);rect(-4,-4,8,8,color);rect(-2,-2,4,4,ink);g.restore()
  }
@@ -179,10 +181,12 @@ function frame(t){
  globalThis.sfx?.update()
  last=t;requestAnimationFrame(frame)
 }
-</script><script src="street.js"></script><script src="walker.js?v=029"></script>
-<script src="gun-animation.js?v=029"></script>
-<script src="squad.js?v=029"></script>
-<script src="combat.js?v=029"></script>
+</script><script src="street.js?v=032"></script><script src="walker.js?v=029"></script>
+<script src="gun-animation.js?v=032"></script>
+<script src="squad.js?v=032"></script>
+<script src="impact-animation.js?v=032"></script>
+<script src="ballistics.js?v=032"></script>
+<script src="combat.js?v=032"></script>
 <script src="home-animation.js"></script>
 <script src="controls.js?v=030"></script><script src="sound.js?v=031"></script><script src="intro.js?v=031"></script><script src="room.js?v=030">
 </script></html>

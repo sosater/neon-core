@@ -7,6 +7,7 @@ const context = vm.createContext({
   dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),
   clamp:(v,min,max)=>Math.max(min,Math.min(v,max))
 })
+vm.runInContext(fs.readFileSync('public/ballistics.js','utf8'),context)
 vm.runInContext(fs.readFileSync('public/combat.js','utf8'),context)
 const {armActor,weaponStep,reloadWeapon,advanceRound,p,shots,foes}=context
 for(const [gun,capacity] of [[0,12],[1,5]]){
@@ -80,3 +81,34 @@ for(const [i,role] of roles.entries()){
  assert.equal(shots.length,[3,1,2][i])
  assert.ok(shots.every(s=>s.bad&&s.damage>0))
 }
+
+// One ray can wound two light enemies, never the first enemy twice or one behind a wall.
+const state=expr=>vm.runInContext(expr,context)
+const enemy=(x,i=0)=>({x,y:50,i,role:roles[i],hp:60})
+const round=()=>({x:0,y:50,angle:0,damage:24,range:255,speed:710,gun:0,bad:false})
+context.blocked=()=>false
+context.move=(o,dx,dy)=>{if(!context.blocked(o.x+dx,o.y+dy)) {o.x+=dx;o.y+=dy}}
+context.loot=[]
+context.foes=[enemy(32),enemy(60,1),enemy(82)]
+assert.equal(advanceRound(round(),.17),false)
+assert.deepEqual(context.foes.map(o=>o.hp),[36,48,60])
+context.foes=[enemy(32,2),enemy(55)]
+assert.equal(advanceRound(round(),.17),false)
+assert.deepEqual(context.foes.map(o=>o.hp),[36,60])
+context.blocked=x=>x>=44
+context.foes=[enemy(32),enemy(60)]
+assert.equal(advanceRound(round(),.17),false)
+assert.deepEqual(context.foes.map(o=>o.hp),[36,60])
+context.foes[0].hp=12
+advanceRound({...round(),gun:1},.1)
+advanceRound({...round(),gun:1},.1)
+assert.equal(context.loot.length,1)
+assert.equal(state('fallen.length'),1)
+state('combatTime+=100; updateBattlefield()')
+assert.equal(state('fallen[0].death'),1)
+assert.equal(state('fallen[0].x'),43)
+assert.equal(state('spent.length+sparks.length'),0)
+assert.ok(state('sprays.length')>0)
+state('resetBattlefield()')
+assert.equal(state('fallen.length+sprays.length'),0)
+console.log('Pass-through, armour, wall stops, loot, persistent bodies and reset passed.')

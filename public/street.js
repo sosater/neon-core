@@ -16,7 +16,9 @@ function drawStreet(t,target){
  for(let i=0;i<180;i++)rect(i*113%680,(t*.19+i*67)%360,.45,4,'#accaff44')
  glow(lift.x,130,21,cyan)
  g.fillStyle=cyan;g.font='bold 6px monospace';g.fillText('‹  ›',79,92)
+ drawFloor()
  for(const o of loot){
+ if(combatTime<o.showAt)continue
  const col=o.chip?gold:cyan
  glow(o.x,o.y,13,col);g.save();g.translate(o.x,o.y+Math.sin(t*.005)*1.6);g.rotate(.785)
  rect(-3,-3,6,6,col);rect(-2,-2,4,4,ink);g.restore()
