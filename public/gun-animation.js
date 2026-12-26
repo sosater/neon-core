@@ -14,38 +14,85 @@ const drawGun = (() => {
  }
  const pulse=(v,a,b,c,d)=>ease(a,b,v)*(1-ease(c,d,v))
 
- return function drawGun(ctx,o,t,gun,raise,reload,age){
+ // The combat torso has no baked arms. Use the character's own jacket,
+ // head, sleeves and gloves from the same atlas as the walking legs.
+ const cuts=[
+   {chest:19,head:84,sleeve:[294,104,17,28],cuff:[293,131,18,19]},
+   {chest:31,head:78,sleeve:[276,76,29,25],cuff:[261,119,30,30]},
+   {chest:19,head:87,sleeve:[305,107,13,22],cuff:[300,130,13,18]}
+ ]
+ return function drawGun(ctx,o,t,hip){
+  const {gun,raise,reload,age}=o
+  const {id,scale,run,swing}=hip
   const long=gun===1, loading=reload!=null, r=reload??0
   const side=Math.cos(o.a)<0?-1:1
-  const [shadow,cloth,seam]=sleeves[typeof p!=='undefined'&&o===p?data.hero:1]
+  const [shadow,cloth,seam]=sleeves[id]
+  const atlas=people[id],cut=cuts[id],rig=walkRig[id]
+  const unit=atlas.width/900
+  const heavy=id===1
+  function patch([u,v,w,h],x,y,width,height){
+   ctx.drawImage(atlas,u*unit,v*unit,w*unit,h*unit,x,y,width,height)
+  }
   function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
   function part(x,y,a,fn){
    ctx.save();ctx.translate(x,y);ctx.rotate(a);fn();ctx.restore()
   }
 
-  const grip=long?6.6:9.3
+  const grip=long?5.8:8.6
   const barrel=long?12.3:7.3
-  const cock=long?pulse(age,.105,.197,.235,.333):pulse(age,0,.022,.035,.086)
+  const cock=long?pulse(age,.105,.197,.235,.333):pulse(age,0,.012,.029,.065)
   const reloadCock=long?pulse(r,.828,.868,.88,.935):pulse(r,.73,.789,.8,.842)
   const pump=Math.max(cock,reloadCock)
-  const kick=pulse(age,0,.028,.034,long?.24:.155)
+  // Very short impulse, delayed shoulder reaction, then a small settling dip.
+  const kick=pulse(age,0,.014,.025,long?.157:.105)-.09*pulse(age,.10,.155,.17,.22)
+  const brace=pulse(age,0,.033,.045,long?.235:.164)
   const aim=ease(0,1,raise)
   const chest=pulse(r,0,.14,.91,1)
   const yaw=Math.atan2(Math.sin(o.a),Math.abs(Math.cos(o.a)))
-  const angle=mix(mix(long?.54:.97,yaw,aim),long?-.21:-.49,chest)-kick*(long?.14:.275)
-  const reach=grip-kick*(long?2.45:1.55)
-  const x=mix(mix(4.5,Math.cos(yaw)*reach+5.5*Math.sin(yaw)**2,aim),5.9,chest)
-  const y=mix(mix(-5.4+Math.sin(t*.004)*.23,-10+Math.sin(yaw)*reach,aim),-7.9,chest)-kick*.65
+  const rear=Math.sin(yaw)<-.76, profile=Math.abs(Math.sin(yaw))<=.76
+  const lean=(profile?(.087*aim+(run?.13:.018)-brace*(long?.15:.085)):0)
+  const shoulderY=-(rig.hip-104)*scale
+  const anchorX=-shoulderY*Math.sin(lean)
+  const anchorY=shoulderY*Math.cos(lean)
+  const ox=hip.x+side*anchorX,oy=hip.y+anchorY
+  const angle=mix(mix(long?.52:.94,yaw,aim),long?-.21:-.49,chest)-kick*(long?.115:.22)
+  const reach=grip-kick*(long?2.25:1.55)
+  const x=mix(mix(4.5,Math.cos(yaw)*reach+2.25*Math.sin(yaw)**2,aim),5.2,chest)
+  const y=mix(mix(4+swing*(run?.85:.22),-.25+Math.sin(yaw)*reach*.83,aim),1.2,chest)-kick*.65
+  function torso(){
+   ctx.save()
+   ctx.translate(-anchorX,-anchorY);ctx.rotate(lean)
+   ctx.scale(scale,scale)
+   const frame=rear?0:1,center=frame*225+rig.center[frame]
+   const width=cut.chest,top=cut.head-3
+   const height=rig.hip-top+6
+   // Only the inner jacket panels. Narrow the silhouette for a side view.
+   const half=profile?width*.91:width+2
+   patch([center-width,top,width*2,height],-half,top-rig.hip,half*2,height)
+   const index=profile?3:frame
+   const source=index*225+rig.center[profile?2:frame]
+   const headWidth=heavy?36:37
+   ctx.translate(0,top-rig.hip)
+   ctx.rotate(aim*.044+brace*.055)
+   patch([source-headWidth,0,headWidth*2,cut.head+4],-headWidth,-top,headWidth*2,cut.head+4)
+   ctx.restore()
+  }
   const cos=Math.cos(angle),sin=Math.sin(angle)
   const world=(u,v)=>[x+cos*u-sin*v,y+sin*u+cos*v]
   const [muzzleX,muzzleY]=world(barrel,0)
   const [handX,handY]=world(-.1,1.55)
 
   // Two hinged segments. The elbow folds toward the belt as the hands draw in.
-  function limb(ax,ay,bx,by,width,base,light){
+  function limb(ax,ay,bx,by,width,base,light,texture){
    const len=Math.hypot(bx-ax,by-ay)
    part(ax,ay,Math.atan2(by-ay,bx-ax),()=>{
-    box(-1,-width/2-.45,len+2,width+.9,ink)
+    // Round off the end caps where the two sections of the sleeve meet.
+    ctx.beginPath()
+    const rad=width/2+.39
+    ctx.arc(0,0,rad,Math.PI/2,1.5*Math.PI)
+    ctx.arc(len,0,rad,-Math.PI/2,Math.PI/2)
+    ctx.closePath();ctx.fillStyle=ink;ctx.fill();ctx.clip()
+    box(-.8,-width/2-.26,len+1.6,width+.52,ink)
     box(-.5,-width/2,len+1,width,base)
     box(-.2,-width/2,len+.4,.68,light)
     box(0,width*.23,len,.65,'#15092588')
@@ -54,21 +101,30 @@ const drawGun = (() => {
     box(len*.54,-width*.30,len*.21,.48,light)
     box(len-1.25,-width/2,1.15,width,'#222235')
     box(len-1.22,-width*.44,.65,width*.33,steel)
+    ctx.translate(len/2,0);ctx.rotate(-Math.PI/2)
+    patch(texture,-width/2,-len/2-width*.29,width,len+width*.58)
    })
   }
   function arm(sx,sy,hx,hy,front){
    const dx=hx-sx,dy=hy-sy
    const len=Math.max(.001,Math.hypot(dx,dy))
-   const bend=Math.min(4.3,Math.sqrt(Math.max(0,34-len*len/4)))
-   const ex=sx+dx*.49-dy/len*bend
-   const ey=sy+dy*.49+dx/len*bend
-   limb(sx,sy,ex,ey,front?3.6:3,front?cloth:shadow,front?seam:cloth)
-   limb(ex,ey,hx,hy,front?2.8:2.4,front?shadow:'#241c31',front?cloth:steel)
+   // Two-link elbow solution with different depth for the support arm.
+   const bend=Math.sqrt(Math.max(.12,(heavy?39:33)-len*len*.25))
+   const outward=profile?(front?-.46:.32):(front?1:-1)
+   const ex=sx+dx*.5+outward*bend*Math.abs(dy)/len
+   const ey=sy+dy*.5+bend*(profile?(front?.94:.64):.45)
+   const width=(heavy?5.5:3.4)*(front?1:.92)
+   ctx.beginPath();ctx.arc(sx,sy,width*.61,0,Math.PI*2);ctx.fillStyle=ink;ctx.fill()
+   ctx.beginPath();ctx.arc(sx,sy,width*.51,0,Math.PI*2);ctx.fillStyle=front?cloth:shadow;ctx.fill()
+   limb(sx,sy,ex,ey,width,front?cloth:shadow,front?seam:cloth,cut.sleeve)
+   limb(ex,ey,hx,hy,width*.86,shadow,front?cloth:steel,cut.cuff)
   }
   function glove(hx,hy){
    part(hx,hy,angle,()=>{
-    box(-1.5,-1.1,3,2.4,ink);box(-1,-.8,1.95,1.65,'#42405a')
-    box(.3,-.82,.8,.48,steel)
+    const size=heavy?1.8:1.25
+    box(-size,-size,size*2,size*2,ink)
+    box(-size+.25,-size+.27,size*1.6,size*1.45,'#403746')
+    box(-size+.32,-size+.27,size*1.4,.42,steel)
    })
   }
   function shell(){
@@ -88,7 +144,7 @@ const drawGun = (() => {
   const eject=long?.16:.019
   if(age>=eject&&age<.55&&fx.start!==undefined&&!fx.spent){
    fx.spent=true
-   fx.cases.push({x:o.x+side*x,y:o.y+y,at:fx.start+eject*1000,
+   fx.cases.push({x:ox+side*x,y:oy+y,at:fx.start+eject*1000,
     vx:side*(-16+Math.sin(t)*5),floor:o.y+10+Math.cos(t)*3,shell:long})
   }
   for(let i=fx.cases.length-1;i>=0;i--){
@@ -105,7 +161,7 @@ const drawGun = (() => {
   }
 
   ctx.save()
-  ctx.translate(o.x,o.y)
+  ctx.translate(ox,oy)
   ctx.scale(side,1)
   // Reach down for a fresh magazine or feed shells individually into the tube.
   const feedStart=.135,feedEnd=.812, shellCount=5-(o.ammo||0)
@@ -124,8 +180,11 @@ const drawGun = (() => {
     supportX=mix(supportX,rx,rack);supportY=mix(supportY,ry,rack)
    }
   }
-  supportX=mix(supportX,1.6,belt);supportY=mix(supportY,-.4,belt)
-  arm(2,-11.3,supportX,supportY,false)
+  supportX=mix(supportX,1.6,belt);supportY=mix(supportY,7,belt)
+  const shoulder=profile?(heavy?2.5:1.55):(heavy?5.3:3.6)
+  if(!profile&&!rear)torso()
+  arm(profile?shoulder:-shoulder,-.15,supportX,supportY,false)
+  if(profile)torso()
   if(long&&feedTime>0&&feedTime<shellCount&&cycle<.59)part(supportX,supportY-1.25,angle,shell)
   if(!long&&loading){
    if(r>.14&&r<.395){
@@ -156,14 +215,15 @@ const drawGun = (() => {
     box(5.85-pump*1.45,-1.8,.66,.65,brass)
    }
   })
-  arm(-1.7+Math.sin(yaw)**2*3,-11,handX,handY,true)
+  arm(profile?-shoulder:shoulder,.3,handX,handY,true)
   glove(handX,handY);glove(supportX,supportY)
 
+  if(rear)torso()
   // One short amber flash, followed by powder smoke.
   if(age<.32){
    ctx.save()
-   if(age<.074){
-    ctx.globalAlpha=1-ease(.022,.074,age)
+   if(age<.05){
+    ctx.globalAlpha=1-ease(.011,.05,age)
     ctx.globalCompositeOperation='lighter'
     const radius=long?24:16
     const light=ctx.createRadialGradient(muzzleX,muzzleY,0,muzzleX,muzzleY,radius)

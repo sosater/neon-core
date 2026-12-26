@@ -70,38 +70,20 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,sprinting
   const bottom=r.hip+7
   const core=side?(id===1?52:26):r.arm
   const end=id===1?188:178
-  const hasDeck=id===0&&armed
-  // Full head above the collar. In combat mask out the handheld cyberdeck.
   sprite(frame,0,0,225,84,-cx,-r.hip)
   c.save()
-  if(hasDeck&&side){
-    c.beginPath()
-    c.moveTo(-80,84-r.hip);c.lineTo(30,84-r.hip)
-    c.lineTo(18,122-r.hip);c.lineTo(26,140-r.hip)
-    c.lineTo(20,155-r.hip);c.lineTo(-80,175-r.hip)
-    c.closePath();c.clip()
-  }
-  const right=hasDeck&&!side?0:core
+  const right=core
   const left=side?-(id===1?41:22):-core
-  // Four pixels under each sleeve keep the shoulder attached at full swing.
-  sprite(frame,cx+left-5,84,right-left+5+(hasDeck&&!side?0:4),bottom-84,left-5,84-r.hip)
-  if(hasDeck&&!side){
-   c.save();c.scale(-1,1)
-   sprite(frame,cx+left-5,84,-left+5,bottom-84,left-5,84-r.hip)
-   c.restore()
-  }
+  sprite(frame,cx+left-5,84,right-left+9,bottom-84,left-5,84-r.hip)
   for(const sign of [-1,1]){
-   const mirror=hasDeck&&!side&&sign>0
-   const dir=mirror?-1:sign
-   const boundary=dir<0?left:right
-   const l=dir<0?0:cx+boundary
-   const w=dir<0?cx+boundary:225-l
+   const boundary=sign<0?left:right
+   const l=sign<0?0:cx+boundary
+   const w=sign<0?cx+boundary:225-l
    c.save()
-   if(mirror)c.scale(-1,1)
    c.translate(boundary,103-r.hip)
    c.rotate(side?(sign<0?swing*(run?.29:.086):0):swing*(run?.085:.033))
    const low=side&&sign===1&&id===0?153:end
-   sprite(frame,l,84,w,low-84,dir<0?-w:0,-19+sign*swing*1.6)
+   sprite(frame,l,84,w,low-84,sign<0?-w:0,-19+sign*swing*1.6)
    c.restore()
   }
   c.restore()
@@ -113,6 +95,9 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,sprinting
  c.translate(0,-r.ground)
  leg(-1)
  leg(1)
- upper()
+ if(!armed)upper()
  c.restore()
+ // Armed characters share this hip joint with the weapon rig. Never draw
+ // the walking atlas above the belt in that pose (it includes both arms).
+ if(armed)return {id,x:x+sway*scale,y:y+(hip-r.ground)*scale,scale,run,swing}
 }

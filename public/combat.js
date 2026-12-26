@@ -82,7 +82,7 @@ function fight(dt,t){
  walkPlayer(dt)
  const reach=(p.gun?95:145)+40*data.mods.includes(2)
  const target=foes.filter(o=>dist(o,p)<reach&&visible(o)).sort((a,b)=>dist(p,a)-dist(p,b))[0]
- if(target)p.a=Math.atan2(target.y-p.y,target.x-p.x)
+ if(target&&p.age>.095)p.a=Math.atan2(target.y-p.y,target.x-p.x)
  else if(p.moving&&p.age>.18)p.a=p.heading
  weaponStep(p,dt,!!target,queuedFire||firing||keys.Space,target?dist(p,target):reach)
  for(const o of foes){
@@ -126,11 +126,11 @@ function advanceRound(s,dt){
 function drawCombat(t,target){
  for(const o of [...foes,p].sort((a,b)=>a.y-b.y)){
    const hero=o===p
-   const angle=o.raise>.1||!o.moving?o.a:o.heading
+   const angle=o.moving?o.heading:o.a
    const face=Math.abs(Math.sin(angle))>.8?(Math.sin(angle)>0?1:0):(Math.cos(angle)<0?3:2)
    g.fillStyle='#030416aa';g.beginPath();g.ellipse(o.x,o.y+10,10,3,0,0,7);g.fill()
-   drawWalker(g,hero?data.hero:1,o.x,o.y+10,hero?34:31,face,o.walked,o.moving,t,true,o.sprinting)
-   drawGun(g,o,combatTime*1000,o.gun,o.raise,o.reload,o.age)
+   const hip=drawWalker(g,hero?data.hero:1,o.x,o.y+10,hero?34:31,face,o.walked,o.moving,t,true,o.sprinting)
+   if(hip)drawGun(g,o,combatTime*1000,hip)
    if(!hero){
      rect(o.x-8,o.y-25,16,2,ink)
      rect(o.x-8,o.y-25,16*o.hp/(60+30*zone),1.5,pink)
