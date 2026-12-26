@@ -64,3 +64,19 @@ context.blendSprint(runner,true,.24)
 assert.equal(runner.runBlend,1)
 context.blendSprint(runner,false,.30)
 assert.equal(runner.runBlend,0)
+
+context.Image=class {}
+context.zone=0
+vm.runInContext(fs.readFileSync('public/squad.js','utf8'),context)
+const roles=vm.runInContext('squad',context)
+for(const [i,role] of roles.entries()){
+ const enemy={x:100,y:100,a:0,role,left:role.burst,cd:0}
+ armActor(enemy,role.gun)
+ shots.length=0
+ for(let frame=0;frame<60;frame++){
+   enemy.cd-=1/60
+   weaponStep(enemy,1/60,true,enemy.cd<=0)
+ }
+ assert.equal(shots.length,[3,1,2][i])
+ assert.ok(shots.every(s=>s.bad&&s.damage>0))
+}

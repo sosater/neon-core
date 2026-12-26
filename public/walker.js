@@ -30,7 +30,7 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,opts=fals
  const swing=moving?Math.cos(phase*Math.PI*2):0
  const runBlend=moving?(opts.runBlend??Number(opts===true)):0
  const mix=(a,b)=>a+(b-a)*runBlend
- const drive=opts.drive??1
+ const drive=opts.drive??1.09
  const lean=opts.lean??.32
  const bounce=moving?mix(4*Math.cos(phase*4*Math.PI),7*drive*Math.sin(phase*4*Math.PI)-3):1.2*Math.sin(t*.0028)
  const sway=side?0:mix(3,5)*swing
@@ -74,7 +74,7 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,opts=fals
    const travel=sample(1),heel=sample(2)*drive
    const angle=sample(3)*drive,thigh=r.knee-r.hip
    if(side){
-    bx=mix(bx,travel*size*r.stride*1.26+sign*4)
+    bx=mix(bx,travel*size*r.stride*1.49+sign*4)
     by=mix(by,r.boot-heel)
     kx=mix(kx,ax+Math.sin(angle)*thigh)
     ky=mix(ky,hip+Math.cos(angle)*thigh)

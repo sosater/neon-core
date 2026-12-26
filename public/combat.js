@@ -1,7 +1,9 @@
 // Combat uses seconds of unpaused simulation time. World coordinates are at the body.
 const arms=[
  {capacity:12,cycle:.29,load:1.4,spread:[0],speed:710},
- {capacity:5,cycle:.77,load:2.4,spread:[-.104,0,.104],speed:570}
+ {capacity:5,cycle:.77,load:2.4,spread:[-.104,0,.104],speed:570},
+ {capacity:18,cycle:.12,load:1.55,spread:[0],damage:6,speed:370},
+ {capacity:20,cycle:.21,load:2,spread:[0],damage:10,speed:475}
 ]
 const reloadBtn=$('#reload')
 let queuedFire=false, impacts=[],combatTime=0
@@ -12,7 +14,12 @@ function armActor(o,index){
 function initFight(){
  combatTime=0;impacts=[];queuedFire=false
  armActor(p,data.gun)
- for(const o of foes)armActor(o,0)
+ for(const o of foes){
+   o.role=squad[[0,1,0,2,1,2][o.i]]
+   o.hp=o.maxHp=o.role.hp+30*zone
+   armActor(o,o.role.gun)
+   o.left=o.role.burst
+ }
 }
 // Shared by the room and street. Reverse mid-transition without resetting the stride.
 function blendSprint(actor,enabled,dt){
@@ -25,7 +32,7 @@ function stepActor(o,x,y){
  move(o,x,y)
  const length=dist(o,before)
  o.moving=length>.001
- o.walked+=length/(1+.26*o.runBlend)
+ o.walked+=length/(1+.49*o.runBlend)
  if(o.moving)o.heading=Math.atan2(o.y-before.y,o.x-before.x)
 }
 function walkPlayer(dt){
@@ -45,7 +52,7 @@ function walkPlayer(dt){
 }
 function reloadWeapon(o){
  if(o.reload!==null||o.ammo===arms[o.gun].capacity)return
- if(o.age<(o.gun?.34:.15)){o.reloadRequested=true;return}
+ if(o.age<(o.gun===1?.34:.15)){o.reloadRequested=true;return}
  o.reloadRequested=false
  o.reload=0
 }
@@ -67,22 +74,23 @@ function weaponStep(o,dt,aiming,trigger,distance=100){
  o.age+=dt
  if(!o.ammo||o.reloadRequested)reloadWeapon(o)
  if(o.reload!==null){
-   o.reload+=dt/(config.load-(o.gun?.32*o.ammo:0))
+   o.reload+=dt/(config.load-(o.gun===1?.32*o.ammo:0))
    if(o.reload<1)return
    o.ammo=config.capacity;o.reload=null;o.raise=.5
  }
  o.raise=clamp(o.raise+dt*(aiming||trigger||o.age<.62?5.4:-3.8),0,1)
  if(!trigger||o.raise<1||o.age<config.cycle/(o===p&&data.hero===2?1.35:1))return
  o.age=0;o.ammo--
- const damage=o===p?24*(1+.1*data.rooms[0]):14+zone*5
+ const damage=o===p?24*(1+.1*data.rooms[0]):(config.damage??14)+zone*5
  const aim=o.a+(o===p?aimError(o,distance):0)
  for(const offset of config.spread){
    const angle=aim+offset*(o===p?accuracyFactor(o.gun):1)
    shots.push({x:o.x,y:o.y,angle,damage,bad:o!==p,
-     speed:o===p?config.speed:345,range:o.gun?155:255})
+     speed:o===p||o.gun>=2?config.speed:345,range:o.gun===1?155:255})
  }
  if(o===p)queuedFire=false
- else o.cd=1.55
+ else if(--o.left<=0){o.cd=o.role.delay;o.left=o.role.burst}
+ else o.cd=config.cycle
 }
 function fight(dt,t){
  combatTime+=dt
@@ -93,18 +101,25 @@ function fight(dt,t){
  else if(p.moving&&p.age>.18)p.a=p.heading
  weaponStep(p,dt,!!target,queuedFire||firing||keys.Space,target?dist(p,target):reach)
  for(const o of foes){
+   const role=o.role
    const alert=dist(p,o)<128&&visible(o)
    if(alert){
      o.cd-=dt
      o.a=Math.atan2(p.y-o.y,p.x-o.x)
-     const stride=dist(p,o)>65?dt*18:0
+     const close=dist(p,o)>role.stop
+     blendSprint(o,close,dt)
+     const stride=close?dt*role.pace:0
      stepActor(o,stride*Math.cos(o.a),stride*Math.sin(o.a))
    }else{
-     stepActor(o,0,clamp((o.base+22*Math.sin(combatTime+o.i)-o.y)*2,-14,14)*dt)
+     blendSprint(o,false,dt)
+     o.left=role.burst
+     const patrol=Math.sin(combatTime*.85+o.i)
+     const dy=Math.abs(patrol)>.82?0:clamp((o.base+22*patrol-o.y)*2,-14,14)
+     stepActor(o,0,dy*dt)
      if(o.moving)o.a=o.heading
      o.cd=Math.max(o.cd,.6)
    }
-   weaponStep(o,dt,alert,alert&&o.cd<=0)
+   weaponStep(o,dt,alert&&o.cd<.38,alert&&o.cd<=0)
  }
  impacts=impacts.filter(i=>combatTime-i.when<.16)
  shots=shots.filter(s=>advanceRound(s,dt))
@@ -136,12 +151,15 @@ function drawCombat(t,target){
    const angle=o.moving?o.heading:o.a
    const face=Math.abs(Math.sin(angle))>.8?(Math.sin(angle)>0?1:0):(Math.cos(angle)<0?3:2)
    g.fillStyle='#030416aa';g.beginPath();g.ellipse(o.x,o.y+10,10,3,0,0,7);g.fill()
-   const hip=drawWalker(g,hero?data.hero:1,o.x,o.y+10,hero?34:31,face,o.walked,o.moving,t,true,o)
-   if(hip)drawGun(g,o,combatTime*1000,hip)
+
    if(!hero){
-     rect(o.x-8,o.y-25,16,2,ink)
-     rect(o.x-8,o.y-25,16*o.hp/(60+30*zone),1.5,pink)
+     drawSquad(o)
+     const bar=o.y+6-o.role.size
+     rect(o.x-8,bar,16,2,ink)
+     rect(o.x-8,bar,16*o.hp/o.maxHp,1.5,pink)
    }else{
+     const hip=drawWalker(g,data.hero,o.x,o.y+10,34,face,o.walked,o.moving,t,true,o)
+     if(hip)drawGun(g,o,combatTime*1000,hip)
      g.fillStyle=cyan;g.font='bold 9px sans-serif';g.fillText('⌄',p.x-3,p.y-25)
    }
  }

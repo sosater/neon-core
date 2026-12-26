@@ -60,10 +60,12 @@ const drawGun = (() => {
   const anchorX=-shoulderY*Math.sin(lean)
   const anchorY=shoulderY*Math.cos(lean)*tuck
   const ox=hip.x+side*anchorX,oy=hip.y+anchorY
-  const angle=mix(mix(long?.52:.94,yaw,aim),long?-.21:-.49,chest)-kick*(long?.115:.22)
+  const ready=long?.34:.69
+  const carry=ready+runBlend*.15+(1-runBlend)*.035*Math.sin(t*.003)
+  const angle=mix(mix(carry,yaw,aim),long?-.21:-.49,chest)-kick*(long?.115:.22)
   const reach=grip-kick*(long?2.25:1.55)
   const x=mix(mix(4.5,Math.cos(yaw)*reach+2.25*Math.sin(yaw)**2,aim),5.2,chest)
-  const y=mix(mix(4+swing*(.22+.63*runBlend),-.25+Math.sin(yaw)*reach*.83,aim),1.2,chest)-kick*.65
+  const y=mix(mix(2.7+swing*(.22+1.12*runBlend)+runBlend*.7,-.25+Math.sin(yaw)*reach*.83,aim),1.2,chest)-kick*.65
   function torso(){
    ctx.save()
    ctx.translate(-anchorX,-anchorY);ctx.rotate(lean)
