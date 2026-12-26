@@ -51,7 +51,7 @@ function near(){
  return sites.filter((s,i)=>i<4||data.rooms[i-4]).map(s=>[s,Math.hypot(player.x-s[3],player.y-s[4])]).sort((a,b)=>a[1]-b[1]).find(([s,d])=>d<110)?.[0]
 }
 function interact(){
- if(!menu.hidden||active)return
+ if(!menu.hidden||active||room.inert)return
  if(activity){activity.waking=true;return}
  near()?.[5]()
 }
@@ -162,4 +162,7 @@ function renderRoom(t){
  if(t>until||input>.1)out.textContent=''
 }
 
-home();requestAnimationFrame(frame)
+room.hidden=true
+menu.hidden=true
+startIntro()
+requestAnimationFrame(frame)

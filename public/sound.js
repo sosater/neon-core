@@ -96,5 +96,27 @@ globalThis.sfx=(()=>{
    const level=(enemy?.68/(1+dist(actor,p)/100):1)*(reload?(actor.gun===1?.26:.48):[.97,.81,.56,.82][actor.gun])
    play(name,level,enemy?(actor.x-p.x)/150:0,.97+Math.random()*.06)
  }
- return {update,foot,weapon}
+ // Filtered noise for the non-musical signal glitch and wind during the descent.
+ function intro(){
+   if(muted||!ctx)return
+   const start=ctx.currentTime
+   const duration=2.7
+   const buffer=ctx.createBuffer(1,Math.ceil(duration*ctx.sampleRate),ctx.sampleRate)
+   const samples=buffer.getChannelData(0)
+   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+   const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), level=ctx.createGain()
+   source.buffer=buffer
+   filter.type='lowpass'
+   filter.frequency.setValueAtTime(1900,start)
+   filter.frequency.exponentialRampToValueAtTime(240,start+.23)
+   filter.frequency.exponentialRampToValueAtTime(1040,start+2.40)
+   level.gain.setValueAtTime(.016,start)
+   level.gain.linearRampToValueAtTime(.065,start+.055)
+   level.gain.linearRampToValueAtTime(.018,start+.18)
+   level.gain.exponentialRampToValueAtTime(.20,start+2.43)
+   level.gain.exponentialRampToValueAtTime(.001,start+2.66)
+   source.connect(filter);filter.connect(level);level.connect(bus)
+   source.start(start)
+ }
+ return {update,foot,weapon,intro}
 })()

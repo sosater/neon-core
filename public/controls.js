@@ -51,7 +51,7 @@ function endStick(e){
 }
 // Each gesture owns its origin until that finger lifts, even across the midline.
 document.addEventListener('pointerdown',e=>{
- if(stick||!menu.hidden||e.button!==0||e.target.closest('button')||
+ if(stick||room.inert||!menu.hidden||e.button!==0||e.target.closest('button')||
     e.clientX>=(window.visualViewport?.width||innerWidth)/2)return
  const x=e.clientX,y=e.clientY
  pad.hidden=false
