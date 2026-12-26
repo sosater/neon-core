@@ -2,13 +2,18 @@ function startIntro() {
  const screen=document.createElement('div')
  screen.id='intro'
  screen.setAttribute('aria-label','Заставка NEON//CORE')
- screen.innerHTML='<canvas aria-hidden="true"></canvas><h1 id="intro-title" data-title="NEON//CORE" hidden>NEON<span>//</span>CORE</h1><button id="intro-continue" hidden><span aria-hidden="true">›</span>Нажмите, чтобы продолжить<span aria-hidden="true">‹</span></button>'
+ screen.innerHTML='<canvas aria-hidden="true"></canvas><button id="intro-audio">▷ Включить звук</button><button id="intro-continue" hidden><span aria-hidden="true">›</span>Нажмите, чтобы продолжить<span aria-hidden="true">‹</span></button>'
  document.body.append(screen)
  const canvas=screen.querySelector('canvas'), paint=canvas.getContext('2d',{alpha:false})
- const title=screen.querySelector('h1'), proceed=screen.querySelector('button')
+ const audioButton=screen.querySelector('#intro-audio'), proceed=screen.querySelector('#intro-continue')
+ audioButton.onclick=e=>{
+   e.stopPropagation()
+   const button=document.querySelector('#sound')
+   if(button?.getAttribute('aria-pressed')==='false')button.click()
+ }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const images={}
- const ready=Promise.all(['city','facade','window'].map(name=>new Promise(resolve=>{
+ const ready=Promise.all(['horizon','moon','jet','roof','facade','window'].map(name=>new Promise(resolve=>{
    const image=new Image()
    images[name]=image
    image.onload=image.onerror=resolve
@@ -43,76 +48,142 @@ function startIntro() {
    paint.globalAlpha=1
  }
  function sky(t,reveal){
-   const pan=height*.36*(1-reveal)
-   imageAt('city',pan)
-   if(pan>0){
-     const edge=paint.createLinearGradient(0,pan,0,pan+height*.12)
-     edge.addColorStop(0,'#020309')
-     edge.addColorStop(1,'#02030900')
-     paint.fillStyle=edge
-     paint.fillRect(0,0,width,pan+height*.12)
-   }
-   const dim=paint.createLinearGradient(0,0,0,height)
-   const shade=(1-reveal)*.47
-   dim.addColorStop(0,'rgba(2,3,9,'+shade+')')
-   dim.addColorStop(.75,'rgba(2,3,9,'+shade+')')
-   dim.addColorStop(1,'rgba(2,3,9,0)')
-   paint.fillStyle=dim
-   paint.fillRect(0,0,width,height)
-   if(t<5&&!reduced){
-     const glow=1-smooth(1.8,4.7,t)
-     const moon=paint.createRadialGradient(width*.66,height*.17+pan,0,width*.66,height*.17+pan,height*.165)
-     moon.addColorStop(0,'rgba(2,3,9,'+glow+')')
-     moon.addColorStop(.67,'rgba(2,3,9,'+glow+')')
-     moon.addColorStop(1,'rgba(2,3,9,0)')
-     paint.fillStyle=moon
-     paint.fillRect(0,0,width,height)
-   }
-   for(let i=0;i<32;i++){
-     const x=((i*1931)%1129)/1129*width, y=(.06+(i*17%37)/100)*height
-     paint.globalAlpha=smooth(2+i%8*.19,4.6,t)*(.28+.14*Math.sin(i+t*2))
+   const h=height,w=width
+   const bg=paint.createLinearGradient(0,0,0,h)
+   bg.addColorStop(0,'#010208')
+   bg.addColorStop(.7,'#070b19')
+   bg.addColorStop(1,'#22203a')
+   paint.fillStyle=bg
+   paint.fillRect(0,0,w,h)
+   for(let i=0;i<138;i++){
+     const x=((i*1931)%1129)/1129*w,y=((i*i*67%997)/1190+.12-.24*reveal)*h
+     paint.globalAlpha=smooth(1.6+i%9*.22,5,t)*(.52+.22*Math.sin(i+t*1.7))
      paint.fillStyle=i%4?'#b8c5e1':'#9ae6ff'
-     paint.fillRect(Math.round(x),Math.round(y),i%9?1:2,1)
+     paint.fillRect(Math.round(x),Math.round(y),i%11?1:2,1)
    }
+   paint.save()
+   paint.globalAlpha=smooth(2,4.8,t)
+   const x=w*.66,y=h*(.42-.24*reveal),r=h*.086
+   const halo=paint.createRadialGradient(x,y,r*.8,x,y,r*2.8)
+   halo.addColorStop(0,'#8cafef77')
+   halo.addColorStop(1,'#325ca400')
+   paint.fillStyle=halo
+   paint.fillRect(x-r*3,y-r*3,r*6,r*6)
+   paint.beginPath()
+   paint.arc(x,y,r,0,Math.PI*2)
+   paint.clip()
+   if(images.moon.naturalWidth)paint.drawImage(images.moon,21,23,137,136,x-r,y-r,r*2,r*2)
+   paint.restore()
    paint.globalAlpha=1
+   paint.globalCompositeOperation='screen'
+   if(images.horizon.naturalWidth)paint.drawImage(images.horizon,0,h*(.47-.47*reveal),w,h)
+   paint.globalCompositeOperation='source-over'
  }
  function plane(time,start,duration,y,size){
    const f=(time-start)/duration
-   if(f<0||f>1)return
+   if(f<0||f>1||!images.jet.naturalWidth)return
+   const w=width*size
    paint.save()
-   paint.translate((f*1.28-.14)*width,(y-.045*f)*height)
-   const s=width*size/52
-   paint.scale(s,s)
-   const wake=paint.createLinearGradient(-38,0,3,0)
-   wake.addColorStop(0,'#2bccfa00')
-   wake.addColorStop(1,'#52d8ff99')
+   paint.translate((f*1.36-.18)*width,(y-.16*f)*height)
+   paint.rotate(.12)
+   paint.globalCompositeOperation='screen'
+   const wake=paint.createLinearGradient(-w,0,-w*.26,0)
+   wake.addColorStop(0,'#208bee00')
+   wake.addColorStop(1,'#67faffcc')
    paint.fillStyle=wake
-   paint.fillRect(-38,4,43,2)
-   paint.fillRect(-33,9,40,1.4)
-   paint.fillStyle='#192334'
-   paint.beginPath()
-   for(const [x,y] of [[0,7],[-5,0],[4,0],[14,5],[27,4],[32,0],[41,0],[52,5],[47,9],[26,11],[19,16],[3,15],[11,10],[0,9]])paint.lineTo(x,y)
-   paint.closePath()
-   paint.fill()
-   paint.fillStyle='#7fa7c9';paint.fillRect(29,3,12,1)
-   paint.fillStyle='#76f3ff';paint.fillRect(1,6,5,2)
-   paint.fillStyle=Math.sin(time*15)>0?'#ff3e59':'#832641'
-   paint.fillRect(19,14,3,2)
+   for(const dy of [.061,.074]){
+     paint.fillRect(-w,w*dy,w*.65,Math.max(1,w*.006))
+   }
+   paint.drawImage(images.jet,-w/2,-w/6,w,w/3)
+   if(f*6%1<.22){
+     paint.fillStyle='#ff2349'
+     paint.fillRect(w*.456,w*.069,2,2)
+   }
    paint.restore()
  }
- function facade(distance,blur){
-   // Tile from the current vertical camera position, with temporal samples for blur.
-   const image=images.facade
-   if(!image.naturalWidth)return
-   const tile=width/image.width*image.height
-   const draw=(offset,opacity)=>{
-     paint.globalAlpha=opacity
-     for(let top=-((distance+offset)%tile+tile)%tile;top<height;top+=tile)
-       paint.drawImage(image,0,top,width,tile+.7)
-     paint.globalAlpha=1
+ // Bespoke bitmap lettering. Cache the RGB separation and scanlines once.
+ const logo=document.createElement('canvas')
+ logo.width=1120
+ logo.height=152
+ const ink=logo.getContext('2d')
+ const glyphs={
+   N:['1100011','1110011','1111011','1111011','1111111','1101111','1101111','1100111','1100011'],
+   E:['1111111','1111111','1100000','1100000','1111110','1100000','1100000','1111111','1111111'],
+   O:['0111110','1111111','1100011','1100011','1100011','1100011','1100011','1111111','0111110'],
+   C:['0111111','1111111','1100000','1100000','1100000','1100000','1100000','1111111','0111111'],
+   R:['1111110','1111111','1100011','1100011','1111110','1111100','1101110','1100111','1100011']
+ }
+ for(const shift of [-5,4,0]){
+   let x=26+shift
+   for(const c of 'NEON//CORE'){
+     ink.fillStyle=shift<0?'#ff002d':shift?'#00eaff':c==='/'?'#ff1234':'#f6f7ff'
+     if(c==='/'){
+       for(let i=0;i<11;i++)ink.fillRect(x+40-i*5,4+i*13,31,13)
+       x+=64
+     }else{
+       glyphs[c].forEach((row,i)=>[...row].forEach((v,j)=>{
+         if(v==='1')ink.fillRect(x+j*15,17+i*13,15,13)
+       }))
+       x+=119
+     }
    }
-   draw(0,1)
-   for(let i=1;i<=5&&blur>.5;i++)draw(-blur*i/5,.16)
+ }
+ ink.globalCompositeOperation='source-atop'
+ ink.fillStyle='#100c2940'
+ for(let i=0;i<152;i+=4)ink.fillRect(0,i,1120,1)
+ function lettering(t,exit=-1){
+   const w=Math.min(width*.66,height*1.52),s=w/logo.width
+   const burst=!reduced&&(exit>=0||t<12.28||t%3.65<.19)
+   const tick=reduced?0:Math.floor(t*(burst?16:6))
+   const noise=i=>Math.sin(i*231+tick*13)
+   paint.save()
+   paint.translate((width-w)/2,height*.4-s*76)
+   paint.scale(s,s)
+   paint.globalAlpha=(1-smooth(0,.27,exit))*smooth(11.8,12.03,t)
+   for(let i=0;i<152;i+=4){
+     const dx=noise(i)>.66?noise(i+4)*(burst?98:10):0
+     paint.drawImage(logo,0,i,1120,4,dx,i,1120,4)
+   }
+   for(let i=0;i<(burst?80:26);i++){
+     inkLine(i)
+   }
+   function inkLine(i){
+     paint.fillStyle=i%2?'#00edffbb':'#ff1535dd'
+     paint.fillRect(550+noise(i*2)*600,74+noise(i*7)*78,noise(i+1)*(burst?150:54),i%4?1:3)
+   }
+   paint.restore()
+ }
+ // Continuous camera coordinate measured in viewport heights.
+ const streak=document.createElement('canvas')
+ function fallScene(d){
+   const pos=.27*d+1.22*d*d+.33*d**4
+   const stop=.27*2.45+1.22*2.45**2+.33*2.45**4
+   if(pos<1){
+     paint.save()
+     paint.translate(0,-height*pos)
+     sky(14+d,1)
+     paint.restore()
+     if(d<.27)lettering(14+d,d)
+   }
+   function panel(image,top,flip=false,crop=0){
+     if(!image.naturalWidth||top>=1||top<=-1)return
+     paint.save()
+     if(flip){paint.translate(width,0);paint.scale(-1,1)}
+     paint.drawImage(image,0,crop*image.height,image.width,(1-crop)*image.height,0,Math.floor(top*height),width,height+1)
+     paint.restore()
+   }
+   panel(images.roof,1-pos)
+   for(let i=Math.max(2,Math.floor(pos));i<=Math.ceil(pos);i++){
+     panel(images.facade,i-pos,i%2===1,(i%3)*.08)
+   }
+   panel(images.window,stop-pos)
+   if(pos>1){
+     // Downsample vertically only, then reconstruct the elongated highlights.
+     streak.width=Math.min(width,800)
+     streak.height=Math.round(height/(1+pos*pos*.13))
+     streak.getContext('2d').drawImage(canvas,0,0,streak.width,streak.height)
+     paint.drawImage(streak,0,0,width,height)
+   }
  }
  function rainAndSmoke(t,opacity){
    paint.globalAlpha=opacity*.32
@@ -148,6 +219,7 @@ function startIntro() {
    menu.inert=false
    runButton.hidden=false
    document.documentElement.classList.remove('intro-active')
+   globalThis.sfx?.endIntro()
    screen.remove()
  }
  document.documentElement.classList.add('intro-active')
@@ -156,8 +228,6 @@ function startIntro() {
    if(reduced){finish();return}
    departure=performance.now()
    proceed.hidden=true
-   title.classList.add('glitch')
-   globalThis.sfx?.intro()
  }
  proceed.addEventListener('click',depart)
  screen.addEventListener('click',depart)
@@ -167,52 +237,35 @@ function startIntro() {
    resize()
    paint.fillStyle='#020309'
    paint.fillRect(0,0,width,height)
-   if(departure===null){
-     sky(reduced?14:t,reduced?1:smooth(7,11.8,t))
+   const elapsed=departure===null?-1:Math.max(0,now-departure)/1000
+   audioButton.hidden=!globalThis.sfx||globalThis.sfx.intro(reduced?14:t,elapsed)||elapsed>=0
+   if(elapsed<0){
+     sky(reduced?14:t,reduced?1:smooth(7.85,11.95,t))
      if(!reduced){
-       plane(t,4.8,3.5,.57,.16)
-       plane(t,5.3,6,.29,.038)
-       plane(t,14,14,.62,.034)
-       paint.fillStyle='rgba(2,3,9,'+(1-smooth(0,1.5,t))+')'
+       plane(t,4.55,4,.69,.235)
+       plane(t,4.3,5.8,.35,.049)
+       plane(t,14,14,.68,.035)
+       paint.fillStyle='rgba(2,3,9,'+(1-smooth(0,1.1,t))+')'
        paint.fillRect(0,0,width,height)
      }
      if(loaded&&(reduced||t>=11.8)){
-       title.hidden=false
-       title.style.opacity=reduced?1:smooth(11.8,12.4,t)
-       title.classList.toggle('glitch',!reduced&&(t<12.5||t%3.7<.15))
-       if(reduced||t>=12.5){
+       lettering(reduced?14:t)
+       if(reduced||t>=12.45){
          titleShown=true
          proceed.hidden=false
          proceed.style.opacity=reduced?1:.86+.14*Math.sin(t*3)
        }
      }
+   }else if(elapsed<2.45){
+     fallScene(elapsed)
    }else{
-     const elapsed=(now-departure)/1000
-     if(elapsed<.65){
-       const move=smooth(0,.65,elapsed)
-       imageAt('city',-height*move*.55,1+.12*move)
-       const image=images.facade
-       if(image.naturalWidth){
-         const top=height*(1-move)
-         paint.drawImage(image,0,top,width,width/image.width*image.height)
-       }
-       title.style.opacity=1-smooth(0,.24,elapsed)
-       title.style.transform='translate(-50%,'+(-50-move*150)+'%) scaleX(1.12)'
-     }else if(elapsed<2.48){
-       title.hidden=true
-       const f=(elapsed-.65)/1.83
-       facade(height*(f*.35+f**2*4+f**4*13),height*(.016+f*f*.27))
-       imageAt('window',height*(1-smooth(.86,1,f)),1,smooth(.86,1,f))
-     }else{
-       const entry=smooth(3.4,4.55,elapsed)
-       imageAt('window',-entry*height*.11,1+entry*.43)
-       rainAndSmoke(elapsed,1-entry)
-       if(elapsed>=3.4)enterRoom()
-       if(roomStarted){
-         // The final scene uses the live apartment canvas at its gameplay scale.
-         screen.style.opacity=1-smooth(3.66,4.63,elapsed)
-         if(elapsed>=4.63){finish();return}
-       }
+     const entry=smooth(4,5.24,elapsed)
+     imageAt('window',entry*height*.075,1+entry*.43)
+     rainAndSmoke(elapsed,1-entry)
+     if(elapsed>=4){
+       enterRoom()
+       screen.style.opacity=1-smooth(4.24,5.32,elapsed)
+       if(elapsed>=5.32){finish();return}
      }
    }
    frameId=requestAnimationFrame(render)

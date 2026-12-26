@@ -43,3 +43,22 @@ traffic.mp3 — High traffic road sounds, ignasd https://opengameart.org/content
 horn.mp3 — Car horn, ForBrighterWorld24 https://freesound.org/people/ForBrighterWorld24/sounds/885371/
 pc.mp3 — Computer-fan-Tone-Noise-Hum, OrbitalChiller https://freesound.org/people/OrbitalChiller/sounds/432712/
 lamp.mp3 — Fluorescent Light Buzzing, JoelMcDaniel https://freesound.org/people/JoelMcDaniel/sounds/830440/
+
+NEON // CORE — opening sequence
+All of the following Freesound effects were published under CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Edited excerpts, filtering, level envelopes, stereo placement, loop crossfades,
+layering and MP3 encoding at 44.1 kHz, 160 kb/s.
+
+sky.mp3 — wind3.wav, eliasheuninck
+https://freesound.org/people/eliasheuninck/sounds/29532/
+jet.mp3 — Jet Plane Flyby.flac, qubodup (US government agency footage)
+https://freesound.org/people/qubodup/sounds/189446/
+glitch.mp3 — Analog Glitch 6, HunteR4708
+https://freesound.org/people/HunteR4708/sounds/398929/
+dive.mp3 — Wind whooshing through vent, giddster
+https://freesound.org/people/giddster/sounds/719561/
+and Wind Whipping By.wav, FunWithSound
+https://freesound.org/people/FunWithSound/sounds/361487/
+landing.mp3 — bassy-thud.wav, birdOfTheNorth
+https://freesound.org/people/birdOfTheNorth/sounds/613290/

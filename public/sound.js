@@ -8,7 +8,7 @@ globalThis.sfx=(()=>{
  let muted=false,ctx,bus,scene='',hornAt=0
  try{muted=localStorage.neonMuted==='1'}catch{}
  const buffers=new Map(),loops=new Map(),steps=new WeakMap()
- const names='pc lamp purr step1 step2 step3 step4 run1 run2 run3 pistol shotgun smg rifle reload pump rain traffic horn'.split(' ')
+ const names='sky jet glitch dive landing pc lamp purr step1 step2 step3 step4 run1 run2 run3 pistol shotgun smg rifle reload pump rain traffic horn'.split(' ')
  const files=names.map(n=>fetch('audio/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))
  function label(){
    btn.textContent=muted?'× ♪':'♪'
@@ -40,7 +40,7 @@ globalThis.sfx=(()=>{
  }
  for(const event of ['pointerdown','touchend','keydown','click'])addEventListener(event,unlock,true)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx?.suspend();else if(ctx)unlock()})
- function play(name,level,pan=0,rate=1,loop=false){
+ function play(name,level,pan=0,rate=1,loop=false,offset=0){
    if(muted||!buffers.has(name)||ctx.state!=='running')return
    const src=ctx.createBufferSource(),gain=ctx.createGain()
    src.buffer=buffers.get(name);src.loop=loop;src.playbackRate.value=rate
@@ -49,7 +49,7 @@ globalThis.sfx=(()=>{
      const stereo=ctx.createStereoPanner();stereo.pan.value=clamp(pan,-1,1)
      gain.connect(stereo);stereo.connect(bus)
    }else gain.connect(bus)
-   src.start()
+   src.start(0,offset)
    return {src,gain}
  }
  function bed(name,volume){
@@ -66,6 +66,7 @@ globalThis.sfx=(()=>{
    if(!volume){node.src.stop(ctx.currentTime+.65);loops.delete(name)}
  }
  function update(){
+   if(cinematic)return
    if(!ctx||ctx.state!=='running'||muted)return
    const street=active&&innerWidth>innerHeight,home=!room.hidden&&!active
    const next=street?'street':home?'home':'pause'
@@ -96,27 +97,33 @@ globalThis.sfx=(()=>{
    const level=(enemy?.68/(1+dist(actor,p)/100):1)*(reload?(actor.gun===1?.26:.48):[.97,.81,.56,.82][actor.gun])
    play(name,level,enemy?(actor.x-p.x)/150:0,.97+Math.random()*.06)
  }
- // Filtered noise for the non-musical signal glitch and wind during the descent.
- function intro(){
-   if(muted||!ctx)return
-   const start=ctx.currentTime
-   const duration=2.7
-   const buffer=ctx.createBuffer(1,Math.ceil(duration*ctx.sampleRate),ctx.sampleRate)
-   const samples=buffer.getChannelData(0)
-   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
-   const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), level=ctx.createGain()
-   source.buffer=buffer
-   filter.type='lowpass'
-   filter.frequency.setValueAtTime(1900,start)
-   filter.frequency.exponentialRampToValueAtTime(240,start+.23)
-   filter.frequency.exponentialRampToValueAtTime(1040,start+2.40)
-   level.gain.setValueAtTime(.016,start)
-   level.gain.linearRampToValueAtTime(.065,start+.055)
-   level.gain.linearRampToValueAtTime(.018,start+.18)
-   level.gain.exponentialRampToValueAtTime(.20,start+2.43)
-   level.gain.exponentialRampToValueAtTime(.001,start+2.66)
-   source.connect(filter);filter.connect(level);level.connect(bus)
-   source.start(start)
+ let cinematic=true
+ const cues=new Set()
+ function intro(t,fall){
+   if(!ctx||muted||ctx.state!=='running')return false
+   function cue(name,time,volume,key=name){
+     if(time<0||cues.has(key)||!buffers.has(name))return
+     cues.add(key)
+     if(time<buffers.get(name).duration)play(name,volume,0,1,false,time)
+   }
+   const stopped=fall>=2.45
+   bed('sky',stopped?.08:.29)
+   bed('traffic',stopped?.045:t>9?.14:.02)
+   bed('rain',stopped?.24:fall>=0?.12:.035)
+   if(fall<0){
+     cue('jet',t-4.55,.54)
+     cue('glitch',t-11.8,.35)
+   }else{
+     cue('glitch',fall,.32,'depart')
+     cue('dive',fall,.72)
+     cue('landing',fall-2.45,.7)
+   }
+   return true
  }
- return {update,foot,weapon,intro}
+ function endIntro(){
+   cinematic=false
+   bed('sky',0)
+   update()
+ }
+ return {update,foot,weapon,intro,endIntro}
 })()
