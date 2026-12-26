@@ -54,3 +54,13 @@ for(const distance of [60,100,140]){
  assert.ok(trial(distance,1,true,true)>trial(distance,1,false,true))
 }
 assert.ok(trial(60,0)>trial(100,0)&&trial(100,0)>trial(140,0))
+
+const runner={}
+context.blendSprint(runner,true,.12)
+assert.equal(runner.runBlend,.5)
+context.blendSprint(runner,false,.075)
+assert.equal(runner.runBlend,.15625)
+context.blendSprint(runner,true,.24)
+assert.equal(runner.runBlend,1)
+context.blendSprint(runner,false,.30)
+assert.equal(runner.runBlend,0)

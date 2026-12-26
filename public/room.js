@@ -63,6 +63,7 @@ function beginActivity(pet){
  activity={pet,x,y,origin:{...player},elapsed:0,walk:Math.max(120,Math.hypot(x-player.x,y-player.y)/.24),pose:0}
  clearControls();setRun(false)
  velocityX=velocityY=0
+ player.runBlend=player.runPhase=0
  until=0
  room.querySelector('button').hidden=true
 }
@@ -105,6 +106,7 @@ function renderRoom(t){
  const blend=1-Math.exp(-dt/(strength?88:54))
  velocityX+=(ix*strength-velocityX)*blend
  velocityY+=(iy*strength-velocityY)*blend
+ blendSprint(player,running()&&!activity&&input>.09,dt/1000)
  runButton.hidden=!!activity
  if(activity){
    advanceActivity(dt,input)
@@ -112,7 +114,7 @@ function renderRoom(t){
  }else if(Math.hypot(velocityX,velocityY)>.02){
  const vx=velocityX,vy=velocityY
  face=Math.abs(vx)>Math.abs(vy)?(vx<0?3:2):+(vy>0)
- const scale=dt*.24*(running()?1.72:1)
+ const scale=dt*.24*(1+.72*player.runBlend)
  // The two alcoves connect through the walkway below the dividers.
  const x=player.x,y=player.y
  const across=y>=856
@@ -146,11 +148,11 @@ function renderRoom(t){
  const moving=Math.hypot(player.x-before.x,player.y-before.y)
  const sprinting=running()&&!activity&&moving>.04
  updateStamina(dt/1000,sprinting&&input>.09)
- stride+=moving/(sprinting?1.26:1)
+ stride+=moving/(1+.26*player.runBlend)
  if(activity?.pose>0)homePose(ctx,data.hero,activity.pet,activity.pose,t)
  else{
    ctx.fillStyle='#030416ad';ctx.beginPath();ctx.ellipse(player.x,player.y,50,12,0,0,7);ctx.fill()
-   drawWalker(ctx,data.hero,player.x,player.y,170,face,stride,moving>.04,t,false,sprinting)
+   drawWalker(ctx,data.hero,player.x,player.y,170,face,stride,moving>.04,t,false,player)
  }
  const out=room.querySelector('output')
  use.hidden=activity?activity.waking:!focus

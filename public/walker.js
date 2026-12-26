@@ -5,7 +5,22 @@ const walkRig = [
  {center:[119,112,111], crown:36, hip:165, knee:201, boot:230, ground:260, stance:22, width:43, sideBoot:132, bootWidth:54, arm:38, stride:.64},
  {center:[121,112,106], crown:38, hip:161, knee:201, boot:230, ground:253, stance:16, width:31, sideBoot:121, bootWidth:44, arm:22, stride:.77}
 ]
-function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,sprinting=false) {
+// One foot's running cycle. Columns: phase, ankle travel (stride fraction),
+// heel lift, thigh angle and boot pitch. Opposite contacts are half a cycle apart.
+// Each push ends before the next landing, so both feet leave the ground.
+const runKeys=[
+ [0,    .12, 0,  .48,-.17], // contact
+ [.13, -.01, 0,  .34, 0],   // absorb weight
+ [.26, -.14, 3, -.20, .24],
+ [.34, -.22,14, -.48, .74], // push off
+ [.45, -.25,35, -.36,1.10],
+ [.56, -.14,48,  .16,1.26], // heel recovery
+ [.70,  .04,36, 1.04, .85],
+ [.82,  .16,20, 1.03, .15], // knee drive
+ [.91,  .18, 8,  .73,-.22],
+ [1,    .12, 0,  .48,-.17]
+]
+function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,opts=false) {
  const img=people[id],r=walkRig[id]
  if(!img?.naturalWidth)return
  const side=face>1, back=face===0
@@ -13,10 +28,12 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,sprinting
  const size=r.ground-r.crown, scale=height/size
  const phase=distance/(height*r.stride)%1
  const swing=moving?Math.cos(phase*Math.PI*2):0
- const run=moving&&sprinting
- const bounce=run?7*Math.sin(phase*4*Math.PI)-3:
-   moving?4*Math.cos(phase*4*Math.PI):1.2*Math.sin(t*.0028)
- const sway=side?0:3*swing
+ const runBlend=moving?(opts.runBlend??Number(opts===true)):0
+ const mix=(a,b)=>a+(b-a)*runBlend
+ const drive=opts.drive??1
+ const lean=opts.lean??.32
+ const bounce=moving?mix(4*Math.cos(phase*4*Math.PI),7*drive*Math.sin(phase*4*Math.PI)-3):1.2*Math.sin(t*.0028)
+ const sway=side?0:mix(3,5)*swing
  const hip=r.hip+bounce
  const unit=img.width/900
  function sprite(index,l,top,w,h,dx,dy){
@@ -36,7 +53,7 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,sprinting
  }
  function leg(sign){
   const u=(phase+(sign<0?.5:0))%1
-  const stance=run?.35:.5
+  const stance=.5
   const returning=u>stance
   const v=returning?(u-stance)/(1-stance):0
   // Stance travels linearly relative to the body, cancelling world movement.
@@ -44,21 +61,39 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,sprinting
   const lift=moving?Math.sin(v*Math.PI):0
   const src=mid+sign*r.stance
   const ax=sway+sign*(side?4:r.stance)
-  // Shorter ground contact, heel kick and flight between footfalls.
-  const kick=run?Math.sin(v*Math.PI)**2:0
-  const reach=run?stride*.22-.105*Math.sin(v*2*Math.PI):stride*.25
-  const bx=side?reach*size*r.stride+sign*5:sign*r.stance
-  const by=side?r.boot-16*lift-22*kick:r.boot+(back?-1:1)*stride*8-lift*12-13*kick
-  const bend=side?5+lift*17+kick*14:sign*(1+lift*2)
-  const kx=(ax+bx)/2+bend
-  const ky=hip+(by-hip)*(r.knee-r.hip)/(r.boot-r.hip)-lift*4+kick*9
+  let bx=side?stride*.25*size*r.stride+sign*5:sign*r.stance
+  let by=side?r.boot-16*lift:r.boot+(back?-1:1)*stride*8-lift*12
+  let kx=(ax+bx)/2+(side?5+lift*17:sign*(1+lift*2))
+  let ky=hip+(by-hip)*(r.knee-r.hip)/(r.boot-r.hip)-lift*4
+  let pitch=lift*.46-stride*.12
+  if(runBlend){
+   let i=1
+   while(u>runKeys[i][0])i++
+   const a=runKeys[i-1],b=runKeys[i], f=(u-a[0])/(b[0]-a[0])
+   const sample=n=>a[n]+(b[n]-a[n])*f
+   const travel=sample(1),heel=sample(2)*drive
+   const angle=sample(3)*drive,thigh=r.knee-r.hip
+   if(side){
+    bx=mix(bx,travel*size*r.stride*1.26+sign*4)
+    by=mix(by,r.boot-heel)
+    kx=mix(kx,ax+Math.sin(angle)*thigh)
+    ky=mix(ky,hip+Math.cos(angle)*thigh)
+    pitch=mix(pitch,sample(4))
+   }else{
+    const depth=back?-1:1
+    bx=mix(bx,sign*r.stance*.78+sway*.5)
+    by=mix(by,r.boot+depth*travel*54-heel*(back?.87:.50))
+    kx=mix(kx,ax+sign*(2+heel*.09))
+    ky=mix(ky,hip+thigh*(.72*Math.cos(angle)+.28)+depth*6*Math.sin(angle))
+   }
+  }
   // Knee and ankle each have their own pivot, including the toe-off.
   segment(src,r.hip,r.knee,ax,hip,kx,ky)
   segment(src,r.knee,r.boot,kx,ky,bx,by)
   c.save()
   c.translate(bx,by)
   if(side){
-   c.rotate(lift*.46-stride*.12+kick*.46)
+   c.rotate(pitch)
    sprite(3,r.sideBoot-14,r.boot-6,r.bootWidth,r.ground-r.boot+7,-14,-6)
   }else sprite(+!back,src-r.width/2,r.boot-6,r.width,r.ground-r.boot+7,-r.width/2,-6)
   c.restore()
@@ -66,7 +101,8 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,sprinting
  function upper(){
   c.save()
   c.translate(sway,hip)
-  c.rotate(side?(run?.165:moving?.046:0):swing*(run?.061:.024))
+  c.rotate(side?mix(moving?.046:0,lean):swing*mix(.024,.061))
+  if(!side)c.scale(1,1-runBlend*lean*(back?.17:.32))
   const bottom=r.hip+7
   const core=side?(id===1?52:26):r.arm
   const end=id===1?188:178
@@ -81,7 +117,7 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,sprinting
    const w=sign<0?cx+boundary:225-l
    c.save()
    c.translate(boundary,103-r.hip)
-   c.rotate(side?(sign<0?swing*(run?.29:.086):0):swing*(run?.085:.033))
+   c.rotate(side?(sign<0?swing*mix(.086,.36):0):swing*mix(.033,.12))
    const low=side&&sign===1&&id===0?153:end
    sprite(frame,l,84,w,low-84,sign<0?-w:0,-19+sign*swing*1.6)
    c.restore()
@@ -99,5 +135,5 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,sprinting
  c.restore()
  // Armed characters share this hip joint with the weapon rig. Never draw
  // the walking atlas above the belt in that pose (it includes both arms).
- if(armed)return {id,x:x+sway*scale,y:y+(hip-r.ground)*scale,scale,run,swing}
+ if(armed)return {id,x:x+sway*scale,y:y+(hip-r.ground)*scale,scale,run:runBlend>.5,runBlend,swing}
 }

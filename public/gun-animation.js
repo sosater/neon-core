@@ -23,7 +23,7 @@ const drawGun = (() => {
  ]
  return function drawGun(ctx,o,t,hip){
   const {gun,raise,reload,age}=o
-  const {id,scale,run,swing}=hip
+  const {id,scale,runBlend,swing}=hip
   const long=gun===1, loading=reload!=null, r=reload??0
   const side=Math.cos(o.a)<0?-1:1
   const [shadow,cloth,seam]=sleeves[id]
@@ -50,19 +50,24 @@ const drawGun = (() => {
   const chest=pulse(r,0,.14,.91,1)
   const yaw=Math.atan2(Math.sin(o.a),Math.abs(Math.cos(o.a)))
   const rear=Math.sin(yaw)<-.76, profile=Math.abs(Math.sin(yaw))<=.76
-  const lean=(profile?(.087*aim+(run?.13:.018)-brace*(long?.15:.085)):0)
+  // Lean in travel space even while tracking a target behind the player.
+  const forward=Math.cos(o.heading??o.a)*side
+  const depth=Math.sin(o.heading??o.a)
+  const lean=(profile?(.087*aim+.018-brace*(long?.15:.085)):0)
+    +runBlend*forward*(.30-.09*aim)
+  const tuck=1-.10*runBlend*Math.abs(depth)
   const shoulderY=-(rig.hip-104)*scale
   const anchorX=-shoulderY*Math.sin(lean)
-  const anchorY=shoulderY*Math.cos(lean)
+  const anchorY=shoulderY*Math.cos(lean)*tuck
   const ox=hip.x+side*anchorX,oy=hip.y+anchorY
   const angle=mix(mix(long?.52:.94,yaw,aim),long?-.21:-.49,chest)-kick*(long?.115:.22)
   const reach=grip-kick*(long?2.25:1.55)
   const x=mix(mix(4.5,Math.cos(yaw)*reach+2.25*Math.sin(yaw)**2,aim),5.2,chest)
-  const y=mix(mix(4+swing*(run?.85:.22),-.25+Math.sin(yaw)*reach*.83,aim),1.2,chest)-kick*.65
+  const y=mix(mix(4+swing*(.22+.63*runBlend),-.25+Math.sin(yaw)*reach*.83,aim),1.2,chest)-kick*.65
   function torso(){
    ctx.save()
    ctx.translate(-anchorX,-anchorY);ctx.rotate(lean)
-   ctx.scale(scale,scale)
+   ctx.scale(scale,scale*tuck)
    const frame=rear?0:1,center=frame*225+rig.center[frame]
    const width=cut.chest,top=cut.head-3
    const height=rig.hip-top+6

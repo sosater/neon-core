@@ -7,19 +7,25 @@ const reloadBtn=$('#reload')
 let queuedFire=false, impacts=[],combatTime=0
 function armActor(o,index){
  Object.assign(o,{gun:index,ammo:arms[index].capacity,reload:null,raise:0,
-   age:Infinity,walked:0,moving:false,vx:0,vy:0,hitTime:-1})
+   age:Infinity,runPhase:0,runBlend:0,walked:0,moving:false,vx:0,vy:0,hitTime:-1})
 }
 function initFight(){
  combatTime=0;impacts=[];queuedFire=false
  armActor(p,data.gun)
  for(const o of foes)armActor(o,0)
 }
+// Shared by the room and street. Reverse mid-transition without resetting the stride.
+function blendSprint(actor,enabled,dt){
+ const u=clamp((actor.runPhase||0)+dt*(enabled?1/.24:-1/.30),0,1)
+ actor.runPhase=u
+ actor.runBlend=u*u*(3-2*u)
+}
 function stepActor(o,x,y){
  const before={x:o.x,y:o.y}
  move(o,x,y)
  const length=dist(o,before)
  o.moving=length>.001
- o.walked+=length/(o.sprinting?1.26:1)
+ o.walked+=length/(1+.26*o.runBlend)
  if(o.moving)o.heading=Math.atan2(o.y-before.y,o.x-before.x)
 }
 function walkPlayer(dt){
@@ -27,7 +33,8 @@ function walkPlayer(dt){
  const y=dy+(keys.KeyS||0)-(keys.KeyW||0)
  const length=Math.hypot(x,y)
  p.sprinting=running()&&length>.09
- const speed=(p.sprinting?1.72:1)*[46,35,48][data.hero]*(data.mods.includes(1)?1.25:1)
+ blendSprint(p,p.sprinting,dt)
+ const speed=(1+.72*p.runBlend)*[46,35,48][data.hero]*(data.mods.includes(1)?1.25:1)
  const drive=length<.09?0:speed/Math.max(1,length)
  const response=1-Math.exp(-dt*(drive?12:19))
  p.vx+=(x*drive-p.vx)*response;p.vy+=(y*drive-p.vy)*response
@@ -129,7 +136,7 @@ function drawCombat(t,target){
    const angle=o.moving?o.heading:o.a
    const face=Math.abs(Math.sin(angle))>.8?(Math.sin(angle)>0?1:0):(Math.cos(angle)<0?3:2)
    g.fillStyle='#030416aa';g.beginPath();g.ellipse(o.x,o.y+10,10,3,0,0,7);g.fill()
-   const hip=drawWalker(g,hero?data.hero:1,o.x,o.y+10,hero?34:31,face,o.walked,o.moving,t,true,o.sprinting)
+   const hip=drawWalker(g,hero?data.hero:1,o.x,o.y+10,hero?34:31,face,o.walked,o.moving,t,true,o)
    if(hip)drawGun(g,o,combatTime*1000,hip)
    if(!hero){
      rect(o.x-8,o.y-25,16,2,ink)
