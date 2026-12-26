@@ -141,22 +141,20 @@ function advanceRound(s,dt){
    s.x+=Math.cos(s.angle)*d;s.y+=Math.sin(s.angle)*d
    travel-=d;s.range-=d
    const wall=blocked(s.x,s.y)
-   const hit=!wall&&(s.bad?[p]:foes).find(o=>o!==s.through&&o.hp>0&&dist(s,o)<8)
+   const hit=!wall&&s.damage>0&&(s.bad?[p]:foes).find(o=>o!==s.through&&o.hp>0&&dist(s,o)<8)
    if(hit){
      hit.hp-=s.damage;hit.hitTime=combatTime
      if(!s.bad){
        strike(hit,s)
-       // A pistol round can exit one light target. Armour and cover stop it.
-       if(s.gun===0&&!s.through&&hit.role.gun!==3){
-         s.through=hit
-         s.damage=Math.round(s.damage*.5)
-         s.range=Math.min(s.range,65)
-         travel=Math.min(travel,s.range)
-         continue
-       }
+       // Exit on the same ray. A second hit spends the remaining damage.
+       s.damage=s.through?0:Math.round(s.damage*.5)
+       s.through=hit
+       s.range=Math.min(s.range,s.damage?65:26)
+       travel=Math.min(travel,s.range)
+       continue
      }
    }
-   if(wall||hit?.role?.gun===3){
+   if(wall){
      sparks.push({x:s.x,y:s.y-8,when:combatTime,angle:s.angle})
    }
    if(hit||wall){s.range=0;break}
@@ -174,13 +172,12 @@ function drawCombat(t,target){
    g.fillStyle='#030416aa';g.beginPath();g.ellipse(o.x,o.y+10,10,3,0,0,7);g.fill()
 
    if(!hero){
-     drawHurtSquad(o)
+     drawSquad(o)
      const bar=o.y+6-o.role.size
      rect(o.x-8,bar,16,2,ink)
      rect(o.x-8,bar,16*o.hp/o.maxHp,1.5,pink)
    }else{
-     const hip=drawWalker(g,data.hero,o.x,o.y+10,34,face,o.walked,o.moving,t,true,o)
-     if(hip)drawGun(g,o,combatTime*1000,hip)
+     drawWalker(g,data.hero,o.x,o.y+10,34,face,o.walked,o.moving,t,true,o)
      g.fillStyle=cyan;g.font='bold 9px sans-serif';g.fillText('⌄',p.x-3,p.y-25)
    }
  }

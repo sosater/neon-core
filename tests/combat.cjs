@@ -7,6 +7,7 @@ const context = vm.createContext({
   dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),
   clamp:(v,min,max)=>Math.max(min,Math.min(v,max))
 })
+vm.runInContext(fs.readFileSync('public/impact-animation.js','utf8'),context)
 vm.runInContext(fs.readFileSync('public/ballistics.js','utf8'),context)
 vm.runInContext(fs.readFileSync('public/combat.js','utf8'),context)
 const {armActor,weaponStep,reloadWeapon,advanceRound,p,shots,foes}=context
@@ -82,7 +83,7 @@ for(const [i,role] of roles.entries()){
  assert.ok(shots.every(s=>s.bad&&s.damage>0))
 }
 
-// One ray can wound two light enemies, never the first enemy twice or one behind a wall.
+// One ray can wound two enemies, never the first enemy twice or one behind a wall.
 const state=expr=>vm.runInContext(expr,context)
 const enemy=(x,i=0)=>({x,y:50,i,role:roles[i],hp:60})
 const round=()=>({x:0,y:50,angle:0,damage:24,range:255,speed:710,gun:0,bad:false})
@@ -94,7 +95,7 @@ assert.equal(advanceRound(round(),.17),false)
 assert.deepEqual(context.foes.map(o=>o.hp),[36,48,60])
 context.foes=[enemy(32,2),enemy(55)]
 assert.equal(advanceRound(round(),.17),false)
-assert.deepEqual(context.foes.map(o=>o.hp),[36,60])
+assert.deepEqual(context.foes.map(o=>o.hp),[36,48])
 context.blocked=x=>x>=44
 context.foes=[enemy(32),enemy(60)]
 assert.equal(advanceRound(round(),.17),false)
@@ -105,10 +106,29 @@ advanceRound({...round(),gun:1},.1)
 assert.equal(context.loot.length,1)
 assert.equal(state('fallen.length'),1)
 state('combatTime+=100; updateBattlefield()')
-assert.equal(state('fallen[0].death'),1)
-assert.equal(state('fallen[0].x'),43)
+assert.equal(state('fallen[0].death'),0)
+assert.equal(state('fallen[0].x'),32)
 assert.equal(state('spent.length+sparks.length'),0)
 assert.ok(state('sprays.length')>0)
 state('resetBattlefield()')
 assert.equal(state('fallen.length+sprays.length'),0)
-console.log('Pass-through, armour, wall stops, loot, persistent bodies and reset passed.')
+console.log('Pass-through, fixed positions, wall stops, loot, persistent bodies and reset passed.')
+
+// The shot exits without changing the actor's position or facing, even in armour.
+context.blocked=()=>false
+for(let i=0;i<3;i++){
+  const o={...enemy(32,i),a:Math.PI}
+  context.foes=[o]
+  const shot=round()
+  assert.equal(advanceRound(shot,.076),true)
+  assert.ok(shot.x>o.x+8)
+  assert.deepEqual([o.x,o.y,o.a,o.hp],[32,50,Math.PI,36])
+  assert.equal(state('fallen.length'),0)
+  o.hp=1
+  advanceRound(round(),.076)
+  assert.equal(o.death,i)
+  state('combatTime+=.8; updateBattlefield()')
+  assert.deepEqual([o.x,o.y,o.a],[32,50,Math.PI])
+  state('resetBattlefield()')
+}
+console.log('Fixed hit poses and stationary fall anchors passed for all three classes.')

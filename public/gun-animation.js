@@ -1,11 +1,6 @@
 // Coordinates are in street units. Reflection keeps the receiver on top for both hands.
 const drawGun = (() => {
  const ink='#0b0816', steel='#8688a1', edge='#d3d8e6', brass='#ffbe56'
- const sleeves=[
-  ['#40134d','#892499','#db62e0'],
-  ['#50212d','#aa3432','#ed795b'],
-  ['#623521','#d48b28','#ffe37f']
- ]
  const weapons=new WeakMap()
  const mix=(a,b,k)=>a+(b-a)*k
  function ease(a,b,v){
@@ -14,29 +9,16 @@ const drawGun = (() => {
  }
  const pulse=(v,a,b,c,d)=>ease(a,b,v)*(1-ease(c,d,v))
 
- // The combat torso has no baked arms. Use the character's own jacket,
- // head, sleeves and gloves from the same atlas as the walking legs.
- const cuts=[
-   {chest:19,head:84,sleeve:[294,104,17,28],cuff:[293,131,18,19]},
-   {chest:31,head:78,sleeve:[276,76,29,25],cuff:[261,119,30,30]},
-   {chest:19,head:87,sleeve:[305,107,13,22],cuff:[300,130,13,18]}
- ]
  return function drawGun(ctx,o,t,hip){
   const {gun,raise,reload,age}=o
-  const {id,scale,runBlend,swing}=hip
+  const {id,runBlend,swing}=hip
   const long=gun===1, loading=reload!=null, r=reload??0
   // Keep the gun on one shoulder across the vertical axis. A tiny change in
   // joystick X must not mirror a lowered weapon from one hip to the other.
   const lateral=Math.cos(o.a)
   const vertical=Math.abs(Math.sin(o.a))>.8
   const side=!vertical&&lateral<0?-1:1
-  const [shadow,cloth,seam]=sleeves[id]
-  const atlas=people[id],cut=cuts[id],rig=walkRig[id]
-  const unit=atlas.width/900
   const heavy=id===1
-  function patch([u,v,w,h],x,y,width,height){
-   ctx.drawImage(atlas,u*unit,v*unit,w*unit,h*unit,x,y,width,height)
-  }
   function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
   function part(x,y,a,fn){
    ctx.save();ctx.translate(x,y);ctx.rotate(a);fn();ctx.restore()
@@ -60,7 +42,7 @@ const drawGun = (() => {
   const lean=(profile?(.087*aim+.018-brace*(long?.15:.085)):0)
     +runBlend*forward*(.30-.09*aim)
   const tuck=1-.10*runBlend*Math.abs(depth)
-  const shoulderY=-(rig.hip-104)*scale
+  const shoulderY=-7
   const anchorX=-shoulderY*Math.sin(lean)
   const anchorY=shoulderY*Math.cos(lean)*tuck
   const ox=hip.x+side*anchorX,oy=hip.y+anchorY
@@ -78,52 +60,18 @@ const drawGun = (() => {
   const x=mix(mix(idleX,aimedX,aim),profile?5.2:-.5,chest)
   const y=mix(mix(idleY,aimedY,aim),1.2,chest)-kick*.65
   function torso(){
-   ctx.save()
-   ctx.translate(-anchorX,-anchorY);ctx.rotate(lean)
-   ctx.scale(scale,scale*tuck)
-   const frame=rear?0:1,center=frame*225+rig.center[frame]
-   const width=cut.chest,top=cut.head-3
-   const height=rig.hip-top+6
-   // Only the inner jacket panels. Narrow the silhouette for a side view.
-   const half=profile?width*.91:width+2
-   patch([center-width,top,width*2,height],-half,top-rig.hip,half*2,height)
-   const index=profile?3:frame
-   const source=index*225+rig.center[profile?2:frame]
-   const headWidth=heavy?36:37
-   ctx.translate(0,top-rig.hip)
-   ctx.rotate(aim*.044+brace*.055)
-   patch([source-headWidth,0,headWidth*2,cut.head+4],-headWidth,-top,headWidth*2,cut.head+4)
-   ctx.restore()
+   const face=profile?2:rear?0:1
+   const shift=Math.round(anchorX)
+   pixels.body(ctx,id,0,2,face)
+   pixels.head(ctx,id,shift,-8,face)
   }
   const cos=Math.cos(angle),sin=Math.sin(angle)
   const world=(u,v)=>[x+cos*u*projection-sin*v,y+sin*u*projection+cos*v]
   const [muzzleX,muzzleY]=world(barrel,0)
-  if(age===0)o.muzzle={x:ox+side*muzzleX,y:oy+muzzleY,when:combatTime}
+  if(age===0)o.muzzle={x:o.x+ox+side*muzzleX,y:o.y+10+oy+muzzleY,when:combatTime}
   const [handX,handY]=world(-.1,1.55)
 
   // Two hinged segments. The elbow folds toward the belt as the hands draw in.
-  function limb(ax,ay,bx,by,width,base,light,texture){
-   const len=Math.hypot(bx-ax,by-ay)
-   part(ax,ay,Math.atan2(by-ay,bx-ax),()=>{
-    // Round off the end caps where the two sections of the sleeve meet.
-    ctx.beginPath()
-    const rad=width/2+.39
-    ctx.arc(0,0,rad,Math.PI/2,1.5*Math.PI)
-    ctx.arc(len,0,rad,-Math.PI/2,Math.PI/2)
-    ctx.closePath();ctx.fillStyle=ink;ctx.fill();ctx.clip()
-    box(-.8,-width/2-.26,len+1.6,width+.52,ink)
-    box(-.5,-width/2,len+1,width,base)
-    box(-.2,-width/2,len+.4,.68,light)
-    box(0,width*.23,len,.65,'#15092588')
-    box(.5,-width/2,.67,width,'#1509257f')
-    box(len*.49,-width/2,.65,width*.68,'#170c2d7a')
-    box(len*.54,-width*.30,len*.21,.48,light)
-    box(len-1.25,-width/2,1.15,width,'#222235')
-    box(len-1.22,-width*.44,.65,width*.33,steel)
-    ctx.translate(len/2,0);ctx.rotate(-Math.PI/2)
-    patch(texture,-width/2,-len/2-width*.29,width,len+width*.58)
-   })
-  }
   function arm(sx,sy,hx,hy,front){
    const dx=hx-sx,dy=hy-sy
    const len=Math.max(.001,Math.hypot(dx,dy))
@@ -132,19 +80,7 @@ const drawGun = (() => {
    const outward=profile?(front?-.46:.32):Math.sign(sx)*(rear?.59:.74)
    const ex=sx+dx*.5+outward*bend*Math.abs(dy)/len
    const ey=sy+dy*.5+bend*(profile?(front?.94:.64):.45)
-   const width=(heavy?5.5:3.4)*(front?1:.92)
-   ctx.beginPath();ctx.arc(sx,sy,width*.61,0,Math.PI*2);ctx.fillStyle=ink;ctx.fill()
-   ctx.beginPath();ctx.arc(sx,sy,width*.51,0,Math.PI*2);ctx.fillStyle=front?cloth:shadow;ctx.fill()
-   limb(sx,sy,ex,ey,width,front?cloth:shadow,front?seam:cloth,cut.sleeve)
-   limb(ex,ey,hx,hy,width*.86,shadow,front?cloth:steel,cut.cuff)
-  }
-  function glove(hx,hy){
-   part(hx,hy,angle,()=>{
-    const size=heavy?1.8:1.25
-    box(-size,-size,size*2,size*2,ink)
-    box(-size+.25,-size+.27,size*1.6,size*1.45,'#403746')
-    box(-size+.32,-size+.27,size*1.4,.42,steel)
-   })
+   pixels.arm(ctx,id,[sx,sy],[ex,ey],[hx,hy],!front)
   }
   function shell(){
    box(-1.5,-.75,3,1.5,ink);box(-1.3,-.55,2.6,1.1,'#be3428')
@@ -164,7 +100,7 @@ const drawGun = (() => {
   if(age>=eject&&age<.55&&fx.start!==undefined&&!fx.spent){
    fx.spent=true
    fx.cases.push({x:ox+side*x,y:oy+y,at:fx.start+eject*1000,
-    vx:side*(-16+Math.sin(t)*5),floor:o.y+10+Math.cos(t)*3,shell:long})
+    originX:o.x,originY:o.y,vx:side*(-16+Math.sin(t)*5),floor:Math.cos(t)*3,shell:long})
   }
   for(let i=fx.cases.length-1;i>=0;i--){
    const c=fx.cases[i],u=(t-c.at)/1000
@@ -172,7 +108,7 @@ const drawGun = (() => {
    const yy=c.y-46*u+164*u*u
    const bounce=(46+Math.sqrt(46*46+656*(c.floor-c.y)))/328
    const height=u<bounce?yy:c.floor-Math.max(0,(u-bounce)*(32-190*(u-bounce)))
-   part(c.x+c.vx*Math.min(u,.64),height,u*22,()=>{
+   part(c.x+c.vx*Math.min(u,.64)+c.originX-o.x,height+c.originY-o.y,u*22,()=>{
     ctx.globalAlpha=1-ease(.65,.84,u)
     if(c.shell)shell()
     else{box(-.94,-.4,1.88,.8,brass);box(-.8,-.4,.5,.5,'#fff3c0')}
@@ -180,7 +116,7 @@ const drawGun = (() => {
   }
 
   ctx.save()
-  ctx.translate(ox,oy)
+  ctx.translate(Math.round(ox),Math.round(oy))
   ctx.scale(side,1)
   // Reach down for a fresh magazine or feed shells individually into the tube.
   const feedStart=.135,feedEnd=.812, shellCount=5-(o.ammo||0)
@@ -236,7 +172,6 @@ const drawGun = (() => {
    }
   })
   arm(-shoulder,.3,handX,handY,true)
-  glove(handX,handY);glove(supportX,supportY)
 
   if(rear)torso()
   // One short amber flash, followed by powder smoke.

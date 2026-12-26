@@ -3,7 +3,7 @@ room.id='room'
 room.innerHTML='<canvas width="1671" height="941"></canvas><div id="overlay"><span></span><button>Снаряжение</button></div><button id="use" hidden></button><output></output>'
 document.body.append(room)
 const view=room.querySelector('canvas'),ctx=view.getContext('2d')
-const [flat,middle,full,...people]=['art0','base1','base2','art1','hero0','hero1'].map(n=>{
+const [flat,middle,full]=['art0','base1','base2'].map(n=>{
  const img=new Image();img.src=n+'.webp';return img
 })
 data.rooms??=[0,0,0]

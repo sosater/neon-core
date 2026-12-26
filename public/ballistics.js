@@ -1,43 +1,30 @@
 // Floor marks and bodies belong to this district visit, even after the loot is taken.
 let fallen=[],sprays=[],sparks=[],spent=[]
-const landAt=[.53,.58,1.34]
 function resetBattlefield(){
  fallen=[];sprays=[];sparks=[];spent=[]
 }
-function fallEnemy(o,s){
- const dx=Math.cos(s.angle),dy=Math.sin(s.angle)
- // A close blast has more impulse. Vary other finishes by spawn and district.
- o.death=s.gun===1?1:(o.i+zone)%3
- const distance=[3,21,1][o.death]
- const end={x:o.x,y:o.y}
- for(let i=0;i<distance;i++)move(end,dx,dy)
- o.origin={x:o.x,y:o.y}
- o.end=end
+function fallEnemy(o){
+ o.death=o.role.skin-3
  fallen.push(o)
- loot.push({...end,showAt:combatTime+landAt[o.death]})
+ loot.push({x:o.x,y:o.y,showAt:combatTime+landAt[o.death]})
 }
 function updateBattlefield(){
  sparks=sparks.filter(f=>combatTime-f.when<.16)
  spent=spent.filter(s=>combatTime-s.stopped<.038)
- for(const o of fallen){
-   const u=clamp((combatTime-o.hitTime)/landAt[o.death],0,1)
-   const k=1-(1-u)**2
-   o.x=o.origin.x+(o.end.x-o.origin.x)*k
-   o.y=o.origin.y+(o.end.y-o.origin.y)*k
- }
 }
 function strike(o,s){
  o.hitAngle=s.angle
  const dx=Math.cos(s.angle),dy=Math.sin(s.angle)
  const offset=clamp((s.y-o.y)*dx-(s.x-o.x)*dy,-4,4)
- const x=o.x-dy*offset,y=o.y+dx*offset
+ let exit=0
+ while(exit<5&&!blocked(o.x+dx*(exit+1),o.y+dy*(exit+1)))exit++
+ const x=o.x-dy*offset+dx*exit,y=o.y+dx*offset+dy*exit
  const lethal=o.hp<=0
  const drops=[]
  // Store floor destinations once. Z falls under gravity independently of screen Y.
- for(let i=0;i<(lethal?26:16);i++){
-   const back=i%6===0
-   const angle=s.angle+(Math.random()-.5)*(i%3?.64:1.55)+(back?Math.PI:0)
-   const reach=(back?10:lethal?40:32)*(.25+.75*Math.random())
+ for(let i=0;i<(lethal?11:7);i++){
+   const angle=s.angle+(Math.random()-.5)*(i%3?.64:1.55)
+   const reach=(lethal?26:20)*(.25+.75*Math.random())
    const vx=Math.cos(angle),vy=Math.sin(angle)
    let r=0
    while(r<reach&&!blocked(x+(r+1)*vx,y+(r+1)*vy))r++
@@ -45,7 +32,7 @@ function strike(o,s){
      size:i%6===1?1.75:.45+Math.random()*.62})
  }
  sprays.push({x,y,when:combatTime,drops})
- if(lethal)fallEnemy(o,s)
+ if(lethal)fallEnemy(o)
 }
 function fleck(x,y,w,h,color){
  g.fillStyle=color
@@ -86,7 +73,7 @@ function drawFloor(){
    }
  }
  for(const o of fallen){
-   const k=Math.sqrt(clamp((combatTime-o.hitTime-landAt[o.death])/1.26,0,1))
+   const k=Math.sqrt(Math.floor(clamp((combatTime-o.hitTime-landAt[o.death])/.95,0,1)*10)/10)
    if(!k)continue
    o.pool??=makePool(o.i+o.hitAngle)
    g.save()
@@ -125,7 +112,8 @@ function drawRound(s){
  const start=muzzle?.when===s.fired?muzzle:null
  const mx=start?.x??s.fromX+dx*14,my=start?.y??s.fromY-8+dy*14
  const x=s.x,y=s.y-8
- const length=Math.min(trail,(x-mx)*dx+(y-my)*dy)
+ const clearance=s.through?(x-s.through.x)*dx+(s.y-s.through.y)*dy-4:Infinity
+ const length=Math.min(trail,clearance,(x-mx)*dx+(y-my)*dy)
  if(length<=0)return
  g.save()
  g.translate(x,y)
