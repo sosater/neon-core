@@ -108,7 +108,7 @@ function stop(dead){
  home((dead?'Гибель • потеряно 50% добычи':'Эвакуация')+' • +€$ '+paid+(!dead&&count?' • +1 чертёж':'')+(unlocked?' • Порт открыт!':''))
 }
 function pause(){if(active){active=false;pausePanel()}}
-function pausePanel(){panel('ПАУЗА','WASD • Shift — бег • пробел — огонь • R — перезарядка. При отступлении теряется половина добычи.',[['Кнопка огня • '+fireStyles[data.fireStyle||0][0],chooseFire],['Отступить',()=>stop(true)],['Продолжить',resume]])}
+function pausePanel(){panel('ПАУЗА','WASD • Shift — бег • пробел — огонь • R — перезарядка. При отступлении теряется половина добычи. <a style="color:#92ffef" href="audio/CREDITS.txt" target="_blank" rel="noopener">Авторы звуков</a>',[['Кнопка огня • '+fireStyles[data.fireStyle||0][0],chooseFire],['Отступить',()=>stop(true)],['Продолжить',resume]])}
 $('#exit').onclick=pause
 const pad=$('#pad'),fire=$('#fire')
 document.body.append(pad)
