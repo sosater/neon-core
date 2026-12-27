@@ -2,7 +2,7 @@ const room=document.createElement('div')
 room.id='room'
 room.innerHTML='<canvas width="1671" height="941"></canvas><div id="overlay"><span></span><button>Снаряжение</button></div><button id="use" hidden></button><output></output>'
 document.body.append(room)
-const view=room.querySelector('canvas'),ctx=view.getContext('2d')
+const view=pixelStage(room.querySelector('canvas')),ctx=view.getContext('2d')
 const [flat,middle,full,...people]=['art0','base1','base2',...heroes.map(hero=>hero.atlas)].map(n=>{
  const img=new Image();img.src=n+'.webp';return img
 })
@@ -117,8 +117,13 @@ function paintRoom(t,trip){
  const art=[null,middle,full][data.rooms[i]]
  if(art?.naturalWidth)ctx.drawImage(art,x,y,w,h,x,y,w,h)
  })
- ctx.fillStyle='#badcff66'
- for(let i=0;i<160;i++)ctx.fillRect(350+i*97%930,48+(i*53+t*.25)%152,1,10)
+ // Group rain into short stepped highlights on the near side of the glass.
+ for(let i=0;i<100;i++){
+   const x=350+i*97%930,y=48+(i*53+t*(.12+.05*(i%4)))%152
+   ctx.fillStyle=i%5?'#badcff55':'#61f3ff77'
+   ctx.fillRect(x,y,2,5+i%12)
+   if(i%5===0)ctx.fillRect(x-3,y+9,3,6)
+ }
  const lamp=(x,y,r,color)=>{
  const a=ctx.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,color);a.addColorStop(1,'transparent')
  ctx.fillStyle=a;ctx.fillRect(x-r,y-r,r*2,r*2)
@@ -190,6 +195,7 @@ function renderRoom(t){
    drawLit(ctx,player.x,player.y,movement.roomHeight,'home',brush=>
      drawWalker(brush,data.hero,player.x,player.y,movement.roomHeight,face,stride,moving>.04,t,false,player))
  }
+ view.present()
  const out=room.querySelector('output')
  use.hidden=activity?activity.waking:!focus
  if(activity)use.textContent=activity.pose<500?'Отмена':activity.pet?'Встать':'Проснуться'

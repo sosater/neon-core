@@ -101,7 +101,23 @@ const drawLit=(()=>{
        ctx.restore()
      }
    }
+   // Light follows the very same pose as its shadow, including the gun.
+   // Offsets are in output pixels, independent of the lift camera zoom.
+   if(!resting){
+     const unit=ctx.canvas.height/(pixelArt.rows*zoom)
+     mask.clearRect(0,0,216,189)
+     mask.drawImage(actor.canvas,0,0,216,189)
+     mask.globalCompositeOperation='source-in'
+     ctx.globalAlpha=alpha*pixelArt.rimStrength
+     for(const side of [-1,1]){
+       mask.fillStyle=side<0?pixelArt.rimLeft:pixelArt.rimRight
+       mask.fillRect(0,0,216,189)
+       ctx.drawImage(mask.canvas,l+side*unit,t-unit*.5,w,h)
+     }
+     mask.globalCompositeOperation='source-over'
+   }
    ctx.globalAlpha=alpha
+   ctx.imageSmoothingEnabled=true
    ctx.drawImage(actor.canvas,l,t,w,h)
    ctx.restore()
  }

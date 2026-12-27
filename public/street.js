@@ -12,6 +12,10 @@ function drawStreet(t,target,trip){
  g.save();districtCamera(trip)
  g.drawImage(street,0,0,680,360)
  drawLandingDisplay(86,42,1)
+ wetNeon(86,123,39,47,pixelArt.rimRight,t)
+ wetNeon(190,126,33,32,pixelArt.rimLeft,t)
+ wetNeon(480,210,53,32,pixelArt.rimLeft,t)
+ wetNeon(600,120,45,57,pixelArt.rimRight,t)
  for(let i=0;i<180;i++)rect(i*113%680,(t*.19+i*67)%360,.45,4,'#accaff44')
  glow(lift.x,130,21,cyan)
  if(!trip){g.fillStyle=cyan;g.font='bold 6px monospace';g.fillText('‹  ›',79,92)}

@@ -4,7 +4,7 @@ function startIntro() {
  screen.setAttribute('aria-label','Заставка NEON//CORE')
  screen.innerHTML='<canvas aria-hidden="true"></canvas><button id="intro-audio">▷ Включить звук</button><button id="intro-continue" hidden><span aria-hidden="true">›</span>Нажмите, чтобы продолжить<span aria-hidden="true">‹</span></button>'
  document.body.append(screen)
- const canvas=screen.querySelector('canvas'), paint=canvas.getContext('2d')
+ const canvas=pixelStage(screen.querySelector('canvas')), paint=canvas.getContext('2d')
  const audioButton=screen.querySelector('#intro-audio'), proceed=screen.querySelector('#intro-continue')
  audioButton.onclick=e=>{
    e.stopPropagation()
@@ -247,6 +247,7 @@ function startIntro() {
      windowScene(paint,images.window,width,height,time,smooth)
      if(time>=5.08){finish();return}
    }
+   canvas.present()
    frameId=requestAnimationFrame(render)
  }
  frameId=requestAnimationFrame(render)

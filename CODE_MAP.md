@@ -7,6 +7,7 @@
 
 | Участок | Файл | Точки входа и связи |
 |---|---|---|
+| Пиксельный вывод | `pixels.js` — `pixelStage` → `present` в `frame`, `renderRoom` и заставке. `wetNeon` используется в обоих районах, `paintQuay` в порту |
 | Запуск | `room.js` | Запускает `startIntro` и планирует `frame` |
 | Заставка | `intro.js` | `startIntro` использует `windowScene` из `window-scene.js`. Переход через `enterRoom` → `home` |
 | Квартира | `room.js` | `home` → `renderRoom`. Объекты — `sites`, `near`, `interact`. Стройка — `build`. Действия — `advanceActivity` и `homePose` из `home-animation.js` |
@@ -28,6 +29,7 @@
 
 ## Настройки → потребители
 
+- `config/visuals.js` — `pixelArt` → сетка экрана в `pixels.js`, подсветка в `shadows.js` и районах.
 - `config/enemies.js` — `recruits` и `enemySlots` → `nextSquad` → `initFight`.
 - `config/weapons.js` — `weaponCatalog` → `loadout` для `gear`, `arms` для боя, анимации и звука.
 - `config/characters.js` — `heroes` → `gear`, `start`, `walkPlayer`, `drawWalker`.
