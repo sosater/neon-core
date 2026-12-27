@@ -42,45 +42,8 @@ window.visualViewport?.addEventListener('resize',onresize)
 onresize()
 let data={cash:0,hero:0,gun:0,mods:[],open:0}
 try{Object.assign(data,JSON.parse(localStorage.neon01||'{}'))}catch{}
-const mods=['Броня +40 HP','Сервопривод +25% скорости','Оптика +40 м • −18% разброса']
-function panel(title,note,actions){
- clearControls()
- runButton.hidden=true;ui.hidden=true;menu.hidden=false
- menu.innerHTML='<div><small>2187  /  СЕКТОР 07</small><h1>NEON<b>//</b><br>CORE</h1><small>€$ '+data.cash+'  •  '+heroes[data.hero].name+'</small></div><section><small>'+title+'</small><p>'+note+'</p></section>'
- actions.forEach(([label,fn],i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(i===actions.length-1)b.className='go';$('section').append(b)})
-}
 if(!loadout.includes(data.gun))data.gun=0
 data.attachments??=[]
-function workbench(){
- const index=data.gun
- const {name,price}=arms[index].attachment
- const fitted=data.attachments[index]
- panel('ВЕРСТАК • '+arms[index].name, 'Баланс €$ '+data.cash+' • '+name+' уменьшает разброс на '+Math.round(100*(1-attachmentSpread))+'%. Суммарное снижение сейчас '+Math.round((1-accuracyFactor(index))*100)+'%.',[
- [fitted?name+' ✓':'Установить • €$ '+price,()=>{
-   if(fitted)return
-   if(data.cash<price){$('section p').textContent='Не хватает €$ '+(price-data.cash);return}
-   data.cash-=price;data.attachments[index]=true
-   home(name+' установлен • разброс −'+Math.round(100*(1-attachmentSpread))+'%')
- }],['Снаряжение',gear],['В квартиру',()=>home()]])
-}
-function gear(){
- const weapon=arms[data.gun]
- const stats='Магазин '+weapon.capacity+' • Дальность '+weapon.reach+' м • Перезарядка '+weapon.load.toLocaleString('ru')+' с'
- panel('ЭКИПИРОВКА',heroes[data.hero].description+'<br>'+stats,[
- ['Класс   ‹ '+heroes[data.hero].name+' ›',()=>{data.hero=(data.hero+1)%heroes.length;gear()}],
- ['Оружие  ‹ '+weapon.name+' ›',()=>{
-   data.gun=loadout[(loadout.indexOf(data.gun)+1)%loadout.length]
-   gear()
- }],...(data.rooms[0]?[['Обвесы • Верстак',workbench]]:[]),['Сохранить',()=>home()]])}
-function shop(note='Установка для всех классов'){
- panel('КЛИНИКА',note,[...mods.map((name,i)=>[name+(data.mods.includes(i)?' ✓':' • '+(i+1)*(200-20*data.rooms[1])),()=>{
- if(data.mods.includes(i))return
- let cost=(i+1)*(200-20*data.rooms[1])
- if(data.cash<cost)return shop('Не хватает €$ '+(cost-data.cash))
- data.cash-=cost;data.mods.push(i);home('Установлено • '+name)
- }]),['Назад',()=>home()]])}
-function map(){panel('РАЙОНЫ','Вернись к лифту с чипами. Один даст чертёж, три откроют порт.',[
- ['01   Нижний сектор',()=>rideLift(0)],['02   Порт '+(data.open?'':'• закрыт'),()=>data.open&&rideLift(1)],['Назад',()=>home()]])}
 function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),w,h)}
 function glow(x,y,r,color){
  let grad=g.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,color+'66');grad.addColorStop(1,color+'00');rect(x-r,y-r,r*2,r*2,grad)
@@ -118,7 +81,6 @@ function stop(dead){
  home((dead?'Гибель • потеряно 50% добычи':'Эвакуация')+' • +€$ '+paid+(!dead&&count?' • +1 чертёж':'')+(unlocked?' • Порт открыт!':''))
 }
 function pause(){if(active){active=false;pausePanel()}}
-function pausePanel(){panel('ПАУЗА','WASD • Shift — бег • пробел — огонь • R — перезарядка. При отступлении теряется половина добычи. <a style="color:#92ffef" href="audio/CREDITS.txt" target="_blank" rel="noopener">Авторы звуков</a>',[['Кнопка огня • '+fireStyles[data.fireStyle||0][0],chooseFire],['Отступить',()=>stop(true)],['Продолжить',resume]])}
 $('#exit').onclick=pause
 const pad=$('#pad'),fire=$('#fire')
 document.body.append(pad)
@@ -191,7 +153,9 @@ function frame(t){
  globalThis.sfx?.update()
  last=t;requestAnimationFrame(frame)
 }
-</script><script src="shadows.js?v=037"></script><script src="street.js?v=037"></script><script src="walker.js?v=037"></script>
+</script>
+<script src="ui/menus.js?v=037"></script>
+<script src="shadows.js?v=037"></script><script src="street.js?v=037"></script><script src="walker.js?v=037"></script>
 <script src="gun-animation.js?v=037"></script>
 <script src="squad.js?v=037"></script>
 <script src="impact-animation.js?v=037"></script>
