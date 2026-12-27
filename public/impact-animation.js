@@ -24,13 +24,18 @@ const fallStrips=[
 const fallInterval=[.07,.08,.09]
 const landAt=fallStrips.map((strip,i)=>(strip.length-1)*fallInterval[i])
 const fallTiles=new Map()
-function paintFall(r,name){
+function paintFall(r,name,variant){
  const [height,tilt,a,b,c,d]=fallCels[name]
  const tile=document.createElement('canvas')
  tile.width=144;tile.height=144
  const ctx=tile.getContext('2d')
  const unit=3*r.size/(r.end-r.top),rad=Math.PI/180
  ctx.translate(72,120)
+ if(variant){
+   ctx.scale(3,3)
+   poseRecruit(ctx,r,null,fallCels[name])
+   return tile
+ }
  ctx.scale(unit,unit)
  const belt=r.belt+12
  ctx.translate(0,-height*(r.end-belt))
@@ -64,11 +69,12 @@ function paintFall(r,name){
  return tile
 }
 function drawFallenSquad(o){
- if(!squadAtlas.naturalWidth)return
+ const variant=o.role.variant&&recruitAtlas.naturalWidth?o.role.variant:0
+ if(!variant&&!squadAtlas.naturalWidth)return
  const strip=fallStrips[o.death]
  const index=Math.min(strip.length-1,Math.floor((combatTime-o.hitTime)/fallInterval[o.death]))
- const key=o.role.skin+':'+strip[index]
- if(!fallTiles.has(key))fallTiles.set(key,paintFall(o.role,strip[index]))
+ const key=o.role.skin+':'+variant+':'+strip[index]
+ if(!fallTiles.has(key))fallTiles.set(key,paintFall(o.role,strip[index],variant))
  const x=o.x,y=o.y+10
  drawLit(g,x,y,o.role.size*actorScale,index===strip.length-1?'fallen':'street',brush=>{
    brush.save()

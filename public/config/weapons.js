@@ -25,7 +25,12 @@ const weaponCatalog=[
  {id:6,name:'ПП «Рой»',profile:'smg',barrel:8.6,
   capacity:32,reach:114,cycle:.09,load:1.48,spread:[0],damage:9,speed:655,range:255,cone:1.12,bloom:.18,
   sound:'swarm',volume:.59,reloadSound:'magazine',
-  attachment:{name:'Компенсатор',price:400,style:'muzzle'}}
+  attachment:{name:'Компенсатор',price:400,style:'muzzle'}},
+ // NPC shotguns. The district damage bonus is shared across the pellets.
+ {id:7,profile:'shotgun',capacity:2,cycle:.77,load:1.75,spread:[-.115,0,.115],
+  damage:6,zoneBonus:2,speed:345,range:155,sound:'shotgun',volume:.81,reloadSound:'pump'},
+ {id:8,profile:'shotgun',capacity:5,cycle:.77,load:2.4,spread:[-.08,0,.08],
+  damage:5,zoneBonus:2,speed:345,range:155,sound:'shotgun',volume:.81,reloadSound:'pump'}
 ]
 const arms=Object.fromEntries(weaponCatalog.map(w=>[w.id,w]))
 const loadout=weaponCatalog.filter(w=>w.name).map(w=>w.id)

@@ -20,13 +20,15 @@
 | Задача | Где искать |
 |---|---|
 | Ввод и бег | `controls.js` — `endStick`, `toggleRun`, `updateStamina`. `combat.js` — `walkPlayer`, `blendSprint`. Столкновения — `index.html`, `move` → `blocked` |
-| Стрельба и ИИ | `combat.js` — `fight` → `weaponStep`, `aimError`, `reloadWeapon`. Роли врагов — `squad.js`, `squad` |
+| Стрельба и ИИ | `combat.js` — `fight` → `weaponStep`, `aimError`, `reloadWeapon`. Роли врагов — `squad.js`, `squad` и `nextSquad` |
 | Попадание и смерть | `combat.js` — `advanceRound` → `ballistics.js` — `strike` → `fallEnemy`. Падение — `impact-animation.js`, `drawFallenSquad` |
 | Рендер боя | В `combat.js` функция `drawCombat` использует `shadows.js` (`drawLit`), `walker.js` (`drawWalker`), `gun-animation.js` (`drawGun`), `squad.js` (`drawSquad`) и `ballistics.js` (`drawBallistics`) |
 | Звук | `sound.js` — `sfx.update` → `soundtrack`. События — `sfx.weapon`, `sfx.elevator`, `sfx.intro` |
+| Новые бойцы | `drawSquad` → `recruits.js` (`drawRecruit`, `poseRecruit`). Части тела — `recruit-atlas.js`, `recruitParts`. Позы падения кеширует `paintFall` |
 
 ## Настройки → потребители
 
+- `config/enemies.js` — `recruits` и `enemySlots` → `nextSquad` → `initFight`.
 - `config/weapons.js` — `weaponCatalog` → `loadout` для `gear`, `arms` для боя, анимации и звука.
 - `config/characters.js` — `heroes` → `gear`, `start`, `walkPlayer`, `drawWalker`.
 - `config/movement.js` — `movement` → `blendSprint`, `updateStamina`, `renderRoom`. `actorScale` → `drawCombat`, `drawFallenSquad`, `drawLiftDoor`.

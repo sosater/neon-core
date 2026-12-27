@@ -12,6 +12,22 @@ const squad=[
   top:671,belt:855,knee:928,boot:976,end:1007,center:216,leg:252,width:56,toe:294,
   runX:567,carryX:929,aimX:1254,muzzle:1421}
 ]
+// Keep the encounter layout stable. Each district starts with all six new
+// looks, then rotates the veteran and two recruits through its two slots.
+const squadVisits=[]
+function nextSquad(zone){
+ const visit=squadVisits[zone]??0
+ squadVisits[zone]=visit+1
+ const pairs=squad.map((base,family)=>[
+   ...recruits.filter(r=>r.family===family).map(r=>({...base,...r})),base
+ ])
+ const used=squad.map(()=>0)
+ return enemySlots.map(family=>{
+   const index=used[family]++
+   const slot=zone?1-index:index
+   return pairs[family][(visit+slot)%pairs[family].length]
+ })
+}
 // All squad landmarks, including the fall cels, use the original 1536px atlas.
 function squadPatch(ctx,x,y,w,h,dx,dy,dw,dh){
  const sheet=actorSheet(squadAtlas),unit=sheet.width/1536
@@ -19,6 +35,7 @@ function squadPatch(ctx,x,y,w,h,dx,dy,dw,dh){
 }
 function drawSquad(o,g){
  const r=o.role
+ if(r.variant&&recruitAtlas.naturalWidth)return drawRecruit(g,o)
  if(!squadAtlas.naturalWidth)return
  const side=Math.cos(o.a)<0?-1:1, s=r.size/(r.end-r.top)
  const phase=o.walked/(r.size*actorScale*.76)%1

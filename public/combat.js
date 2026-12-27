@@ -8,8 +8,9 @@ function armActor(o,index){
 function initFight(){
  combatTime=0;resetBattlefield();queuedFire=false
  armActor(p,data.gun)
+ const roster=nextSquad(zone)
  for(const o of foes){
-   o.role=squad[[0,1,0,2,1,2][o.i]]
+   o.role=roster[o.i]
    o.hp=o.maxHp=o.role.hp+30*zone
    armActor(o,o.role.gun)
    o.left=o.role.burst
@@ -83,7 +84,7 @@ function weaponStep(o,dt,aiming,trigger,distance=100){
  if(o.reloadRequested||!trigger||o.raise<1||o.age<config.cycle/(o===p?heroes[data.hero].fireRate:1))return
  o.age=0;o.ammo--
  globalThis.sfx?.weapon(o)
- const damage=o===p?config.damage*(1+.1*data.rooms[0]):(config.enemyDamage??config.damage)+zone*5
+ const damage=o===p?config.damage*(1+.1*data.rooms[0]):(config.enemyDamage??config.damage)+zone*(config.zoneBonus??5)
  const aim=o.a+(o===p?aimError(o,distance):0)
  if(config.bloom)o.bloom=Math.min(.92,o.bloom+config.bloom)
  for(const offset of config.spread){
@@ -179,7 +180,7 @@ function drawCombat(t,target,trip){
      if(hero){
        const hip=drawWalker(brush,data.hero,x,y,size,face,o.walked/actorScale,o.moving,t,true,o)
        if(hip)effects=drawGun(brush,o,combatTime*1000,hip,actorScale)
-     }else drawSquad(o,brush)
+     }else effects=drawSquad(o,brush)
      brush.restore()
    })
    effects?.(g)

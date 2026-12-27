@@ -21,12 +21,13 @@ aside>*{position:absolute;background:#110d26d9;padding:2vh}
 @media(orientation:portrait){body:after{content:'↻ Поверни телефон горизонтально';position:fixed;inset:0;background:#100d23;display:grid;place-items:center;font-size:4vw}}
 #room{position:fixed;inset:0;background:#040311;display:grid;place-items:center}#room canvas{position:static;width:min(100vw,177.58vh);height:auto;image-rendering:auto}#overlay{position:absolute;top:3%;left:6%;right:6%;display:flex;justify-content:space-between;align-items:center;color:#98ffef;pointer-events:none}#overlay>* ,output{background:#070b1dee;border:1px solid #53617a;padding:1.9vh 2.4vh}#overlay button{width:auto;margin:0;pointer-events:auto;color:#98ffef}output{position:absolute;bottom:3%;text-align:center;max-width:85%}output:empty{display:none}section{max-height:96vh;overflow:auto;touch-action:pan-y}section button{touch-action:pan-y}
 #sound{position:fixed;z-index:5;top:3%;left:49%;margin:0;width:auto;padding:1.55dvh 2.5dvh;background:#051021e8;border:1px solid #385476;color:#92ffef;font-size:clamp(12px,3.2dvh,19px)}
-</style><link rel="stylesheet" href="mobile.css?v=037">
-<link rel="stylesheet" href="intro.css?v=037">
+</style><link rel="stylesheet" href="mobile.css?v=038">
+<link rel="stylesheet" href="intro.css?v=038">
 <canvas></canvas><aside hidden><div id="hud"></div><button id="exit">❚❚</button><div id="pad"><i></i></div><button id="reload" aria-label="Перезарядить"></button><button id="fire">◎ Огонь</button><div id="tip"></div></aside><main></main>
-<script src="config/weapons.js?v=037"></script>
-<script src="config/characters.js?v=037"></script>
-<script src="config/movement.js?v=037"></script>
+<script src="config/weapons.js?v=038"></script>
+<script src="config/enemies.js?v=038"></script>
+<script src="config/characters.js?v=038"></script>
+<script src="config/movement.js?v=038"></script>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),menu=$('main'),ui=$('aside')
 const cyan='#54ffe0',pink='#ff397d',gold='#ffd164',ink='#09091b'
@@ -125,15 +126,17 @@ function frame(t){
  last=t;requestAnimationFrame(frame)
 }
 </script>
-<script src="ui/menus.js?v=037"></script>
-<script src="shadows.js?v=037"></script><script src="street.js?v=037"></script>
-<script src="districts/port.js?v=037"></script>
-<script src="walker.js?v=037"></script>
-<script src="gun-animation.js?v=037"></script>
-<script src="squad.js?v=037"></script>
-<script src="impact-animation.js?v=037"></script>
-<script src="ballistics.js?v=037"></script>
-<script src="combat.js?v=037"></script>
-<script src="home-animation.js?v=037"></script>
-<script src="controls.js?v=037"></script><script src="sound.js?v=037"></script><script src="window-scene.js?v=037"></script><script src="intro.js?v=037"></script><script src="lift.js?v=037"></script><script src="room.js?v=037">
+<script src="ui/menus.js?v=038"></script>
+<script src="shadows.js?v=038"></script><script src="street.js?v=038"></script>
+<script src="districts/port.js?v=038"></script>
+<script src="walker.js?v=038"></script>
+<script src="gun-animation.js?v=038"></script>
+<script src="recruit-atlas.js?v=038"></script>
+<script src="recruits.js?v=038"></script>
+<script src="squad.js?v=038"></script>
+<script src="impact-animation.js?v=038"></script>
+<script src="ballistics.js?v=038"></script>
+<script src="combat.js?v=038"></script>
+<script src="home-animation.js?v=038"></script>
+<script src="controls.js?v=038"></script><script src="sound.js?v=038"></script><script src="window-scene.js?v=038"></script><script src="intro.js?v=038"></script><script src="lift.js?v=038"></script><script src="room.js?v=038">
 </script></html>
