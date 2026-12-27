@@ -24,7 +24,9 @@ const drawGun = (() => {
  return function drawGun(ctx,o,t,hip,zoom=1){
   const {gun,raise,reload,age}=o
   const {id,scale,runBlend,swing}=hip
-  const shotgun=gun===1,automatic=gun>=4,compact=gun===6,battle=gun===5
+  const {profile:model,barrel,attachment:mount,capacity}=arms[gun]
+  const shotgun=model==='shotgun',compact=model==='smg',battle=model==='battle'
+  const automatic=compact||battle||model==='rifle'
   const long=shotgun||automatic, loading=reload!=null, r=reload??0
   // Keep the gun on one shoulder across the vertical axis. A tiny change in
   // joystick X must not mirror a lowered weapon from one hip to the other.
@@ -44,7 +46,6 @@ const drawGun = (() => {
   }
 
   const grip=compact?7:long?5.8:8.6
-  const barrel=compact?8.6:battle?15:gun===4?13:shotgun?12.3:7.3
   const well=compact?2.45:battle?3.5:automatic?3:-.65
   const cock=shotgun?pulse(age,.105,.197,.235,.333):pulse(age,0,.012,.029,.065)
   const reloadCock=shotgun?pulse(r,.828,.868,.88,.935):pulse(r,.73,.789,.8,.842)
@@ -216,11 +217,11 @@ const drawGun = (() => {
   }
   function attachment(){
    if(!data.attachments?.[gun])return
-   if(gun===0){
+   if(mount.style==='sight'){
     box(-1,-3.2,2,2,ink);box(-.5,-2.85,1,.65,'#fe5252')
-   }else if(gun===4){
+   }else if(mount.style==='grip'){
     box(7.5,.53,1.6,3.4,ink);box(7.86,1.1,.83,2,steel)
-   }else if(gun===5){
+   }else if(mount.style==='scope'){
     box(-1.3,-4.5,6.6,1.7,ink);box(-1,-4.2,5.6,.59,edge)
     box(4.6,-4.25,.55,1.14,'#5bffdc')
    }else{
@@ -244,7 +245,7 @@ const drawGun = (() => {
   ctx.translate(ox,oy)
   ctx.scale(side,1)
   // Reach down for a fresh magazine or feed shells individually into the tube.
-  const feedStart=.135,feedEnd=.812, shellCount=5-(o.ammo||0)
+  const feedStart=.135,feedEnd=.812, shellCount=capacity-(o.ammo||0)
   const feedTime=Math.max(0,Math.min(1,(r-feedStart)/(feedEnd-feedStart)))*shellCount
   const cycle=feedTime%1
   const belt=shotgun?pulse(r,.015,.135,.81,.855)*(1-pulse(cycle,.08,.51,.63,.985))

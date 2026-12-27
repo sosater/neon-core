@@ -8,7 +8,8 @@ globalThis.sfx=(()=>{
  let muted=false,ctx,bus,scene='',hornAt=0
  try{muted=localStorage.neonMuted==='1'}catch{}
  const buffers=new Map(),loops=new Map(),steps=new WeakMap()
- const names='lift-call lift-door lift-ride sky jet glitch dive landing pc lamp purr step1 step2 step3 step4 run1 run2 run3 pistol shotgun smg rifle reload pump rain traffic horn drag switch vector bastion swarm magazine alley nightglass undertow'.split(' ')
+ const ambientAndEffects='lift-call lift-door lift-ride sky jet glitch dive landing pc lamp purr step1 step2 step3 step4 run1 run2 run3 rain traffic horn drag switch alley nightglass undertow'.split(' ')
+ const names=[...new Set([...ambientAndEffects,...weaponCatalog.flatMap(w=>[w.sound,w.reloadSound])])]
  const files=names.map(n=>fetch('audio/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))
  function label(){
    btn.textContent=muted?'× ♪':'♪'
@@ -140,11 +141,10 @@ globalThis.sfx=(()=>{
  }
  function weapon(actor,reload=false){
    const enemy=actor!==p
-   const automatic=actor.gun>=4
-   const name=reload?(actor.gun===1?'pump':automatic?'magazine':'reload'):
-     ['pistol','shotgun','smg','rifle','vector','bastion','swarm'][actor.gun]
-   const level=(enemy?.68/(1+dist(actor,p)/100):1)*(reload?(actor.gun===1?.26:.48):[.97,.81,.56,.82,.77,.67,.59][actor.gun])
-   const rate=reload&&automatic?1.728/arms[actor.gun].load:.97+Math.random()*.06
+   const w=arms[actor.gun]
+   const name=reload?w.reloadSound:w.sound
+   const level=(enemy?.68/(1+dist(actor,p)/100):1)*(reload?(name==='pump'?.26:.48):w.volume)
+   const rate=reload&&name==='magazine'?1.728/w.load:.97+Math.random()*.06
    play(name,level,enemy?(actor.x-p.x)/150:0,rate)
  }
  let cinematic=true

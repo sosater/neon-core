@@ -104,7 +104,7 @@ function drawSpray(f){
 }
 function drawRound(s){
  const fade=s.stopped===undefined?1:1-(combatTime-s.stopped)/.038
- const trail=s.gun===1?14:s.bad?17:24
+ const trail=arms[s.gun].profile==='shotgun'?14:s.bad?17:24
  const dx=Math.cos(s.angle),dy=Math.sin(s.angle)
  // The collision ray starts at the body so it cannot jump nearby walls.
  // Only the visible streak starts at the barrel.

@@ -1,14 +1,4 @@
 // Combat uses seconds of unpaused simulation time. World coordinates are at the body.
-const arms=[
- {capacity:12,reach:145,cycle:.29,load:1.4,spread:[0],speed:710},
- {capacity:5,reach:95,cycle:.77,load:2.4,spread:[-.104,0,.104],speed:570},
- {capacity:18,cycle:.12,load:1.55,spread:[0],damage:6,speed:370},
- {capacity:20,cycle:.21,load:2,spread:[0],damage:10,speed:475},
- // Player automatics. Bloom accumulates under sustained fire and falls off in short pauses.
- {capacity:30,reach:174,cycle:.145,load:1.9,spread:[0],damage:14,speed:845,cone:.76,bloom:.28},
- {capacity:20,reach:196,cycle:.205,load:2.26,spread:[0],damage:22,speed:910,cone:.66,bloom:.44},
- {capacity:32,reach:114,cycle:.09,load:1.48,spread:[0],damage:9,speed:655,cone:1.12,bloom:.18}
-]
 const reloadBtn=$('#reload')
 let queuedFire=false,combatTime=0
 function armActor(o,index){
@@ -57,16 +47,17 @@ function walkPlayer(dt){
 }
 function reloadWeapon(o){
  if(o.reload!==null||o.ammo===arms[o.gun].capacity)return
- if(o.age<(o.gun===1?.34:.15)){o.reloadRequested=true;return}
+ const shotgun=arms[o.gun].profile==='shotgun'
+ if(o.age<(shotgun?.34:.15)){o.reloadRequested=true;return}
  o.reloadRequested=false
  o.reload=0
- if(o.gun!==1)globalThis.sfx?.weapon(o,true)
+ if(!shotgun)globalThis.sfx?.weapon(o,true)
 }
 reloadBtn.onclick=()=>{if(active)reloadWeapon(p)}
 // Angular error is shared by the pellets. A shot can miss even at rest.
 // Projected deviation grows with distance, and a moving shooter is less steady.
 function accuracyFactor(gun){
- return (data.mods?.includes(2) ? .82 : 1)*(data.attachments?.[gun] ? .8 : 1)
+ return (data.mods?.includes(2) ? .82 : 1)*(data.attachments?.[gun] ? attachmentSpread : 1)
 }
 function aimError(o,distance,random=Math.random){
  const motion=!o.moving?1:o.sprinting?2.45:1.55
@@ -83,8 +74,8 @@ function weaponStep(o,dt,aiming,trigger,distance=100){
  if(!o.ammo||o.reloadRequested)reloadWeapon(o)
  if(o.reload!==null){
    const previousReload=o.reload
-   o.reload+=dt/(config.load-(o.gun===1?.32*o.ammo:0))
-   if(o.gun===1&&previousReload<.81&&o.reload>=.81)globalThis.sfx?.weapon(o,true)
+   o.reload+=dt/(config.load-(config.profile==='shotgun'?.32*o.ammo:0))
+   if(config.profile==='shotgun'&&previousReload<.81&&o.reload>=.81)globalThis.sfx?.weapon(o,true)
    if(o.reload<1)return
    o.ammo=config.capacity;o.reload=null;o.raise=.5
  }
@@ -92,13 +83,13 @@ function weaponStep(o,dt,aiming,trigger,distance=100){
  if(o.reloadRequested||!trigger||o.raise<1||o.age<config.cycle/(o===p&&data.hero===2?1.35:1))return
  o.age=0;o.ammo--
  globalThis.sfx?.weapon(o)
- const damage=o===p?(config.damage??24)*(1+.1*data.rooms[0]):(config.damage??14)+zone*5
+ const damage=o===p?config.damage*(1+.1*data.rooms[0]):(config.enemyDamage??config.damage)+zone*5
  const aim=o.a+(o===p?aimError(o,distance):0)
  if(config.bloom)o.bloom=Math.min(.92,o.bloom+config.bloom)
  for(const offset of config.spread){
    const angle=aim+offset*(o===p?accuracyFactor(o.gun):1)
    shots.push({x:o.x,y:o.y,fromX:o.x,fromY:o.y,owner:o,fired:combatTime,gun:o.gun,angle,damage,bad:o!==p,
-     speed:o===p||o.gun>=2?config.speed:345,range:o.gun===1?155:255})
+     speed:o===p?config.speed:(config.enemySpeed??config.speed),range:config.range})
  }
  if(o===p)queuedFire=false
  else if(--o.left<=0){o.cd=o.role.delay;o.left=o.role.burst}
