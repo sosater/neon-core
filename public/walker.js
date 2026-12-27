@@ -25,9 +25,9 @@ function actorSheet(source){
 // Joint anchors measured in a 225 x 300 reference cell of each character atlas.
 // The same articulated rig works in the apartment and the street at any scale.
 const walkRig = [
- {center:[123,112,101], crown:40, hip:160, knee:201, boot:229, ground:251, stance:16, width:31, sideBoot:121, bootWidth:38, arm:24, stride:.74},
- {center:[119,112,111], crown:36, hip:165, knee:201, boot:230, ground:260, stance:22, width:43, sideBoot:132, bootWidth:54, arm:38, stride:.64},
- {center:[121,112,106], crown:38, hip:161, knee:201, boot:230, ground:253, stance:16, width:31, sideBoot:121, bootWidth:44, arm:22, stride:.77}
+ {center:[123,112,101], crown:40, hip:160, knee:201, boot:229, ground:251, stance:16, width:31, sideBoot:121, bootWidth:38, arm:24},
+ {center:[119,112,111], crown:36, hip:165, knee:201, boot:230, ground:260, stance:22, width:43, sideBoot:132, bootWidth:54, arm:38},
+ {center:[121,112,106], crown:38, hip:161, knee:201, boot:230, ground:253, stance:16, width:31, sideBoot:121, bootWidth:44, arm:22}
 ]
 // One foot's running cycle. Columns: phase, ankle travel (stride fraction),
 // heel lift, thigh angle and boot pitch. Opposite contacts are half a cycle apart.
@@ -96,7 +96,7 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,opts=fals
  const side=face>1, back=face===0
  const frame=side?3:face, cx=r.center[Math.min(face,2)], mid=r.center[+!back]
  const size=r.ground-r.crown, scale=height/size
- const phase=distance/(height*r.stride)%1
+ const phase=distance/(height*heroes[id].stride)%1
  const swing=moving?Math.cos(phase*Math.PI*2):0
  const runBlend=moving?(opts.runBlend??Number(opts===true)):0
  const mix=(a,b)=>a+(b-a)*runBlend
@@ -132,7 +132,7 @@ function drawWalker(c,id,x,y,height,face,distance,moving,t,armed=false,opts=fals
   const stance=mix(.55,.35)
   const v=Math.max(0,(u-stance)/(1-stance))
   const lift=moving?Math.sin(v*Math.PI):0
-  const travel=moving?size*r.stride*(1+.49*runBlend):0
+  const travel=moving?size*heroes[id].stride*(1+movement.strideGain*runBlend):0
   const advance=travel*(stance*.5-u+v*v*(3-2*v))
   const src=mid+sign*r.stance
   const ax=sway+sign*(side?4:r.stance)

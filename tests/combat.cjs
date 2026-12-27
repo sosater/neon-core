@@ -9,7 +9,9 @@ const context = vm.createContext({
 })
 vm.runInContext(fs.readFileSync('public/impact-animation.js','utf8'),context)
 vm.runInContext(fs.readFileSync('public/ballistics.js','utf8'),context)
-vm.runInContext(fs.readFileSync('public/config/weapons.js','utf8'),context)
+for(const file of ['weapons','characters','movement']){
+ vm.runInContext(fs.readFileSync('public/config/'+file+'.js','utf8'),context)
+}
 vm.runInContext(fs.readFileSync('public/combat.js','utf8'),context)
 const {armActor,weaponStep,reloadWeapon,advanceRound,p,shots,foes}=context
 for(const [gun,capacity] of [[0,12],[1,5]]){

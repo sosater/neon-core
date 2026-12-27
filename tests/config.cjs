@@ -20,3 +20,15 @@ for(const w of weapons){
 assert.deepEqual(Array.from(run('loadout')).slice(0,5),[0,1,4,5,6])
 assert.deepEqual([0,1,2,3,4,5,6].map(id=>run('arms['+id+'].sound')),
  ['pistol','shotgun','smg','rifle','vector','bastion','swarm'])
+run(fs.readFileSync('public/config/characters.js','utf8'))
+run(fs.readFileSync('public/config/movement.js','utf8'))
+const classes=run('heroes')
+assert.deepEqual(Array.from(classes,h=>h.atlas),['art1','hero0','hero1'])
+for(const hero of classes){
+ assert(fs.existsSync('public/'+hero.atlas+'.webp'))
+ for(const key of ['hp','speed','stride','chipMultiplier','fireRate'])assert(hero[key]>0,key)
+}
+const m=run('movement')
+assert(m.deadZone>=0&&m.deadZone<1)
+assert(m.restartThreshold>0&&m.restartThreshold<=1)
+for(const key of ['rampUp','rampDown','staminaSeconds','recoverySeconds'])assert(m[key]>0,key)

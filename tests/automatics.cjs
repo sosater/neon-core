@@ -1,6 +1,8 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict')
 const ctx=vm.createContext({$:()=>({}),data:{hero:0,rooms:[0],mods:[],attachments:[]},p:{x:1,y:2,a:0},foes:[],shots:[],zone:0,clamp:(n,a,b)=>Math.max(a,Math.min(n,b))})
-vm.runInContext(fs.readFileSync('public/config/weapons.js','utf8'),ctx)
+for(const file of ['weapons','characters','movement']){
+ vm.runInContext(fs.readFileSync('public/config/'+file+'.js','utf8'),ctx)
+}
 vm.runInContext(fs.readFileSync('public/combat.js','utf8'),ctx)
 const {p,armActor,weaponStep,reloadWeapon,shots}=ctx
 for (const hero of [0,1,2])for(const [gun,capacity,dmg] of [[4,30,14],[5,20,22],[6,32,9]]){

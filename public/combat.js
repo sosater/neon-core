@@ -17,7 +17,7 @@ function initFight(){
 }
 // Shared by the room and street. Reverse mid-transition without resetting the stride.
 function blendSprint(actor,enabled,dt){
- const u=clamp((actor.runPhase||0)+dt*(enabled?1/.24:-1/.30),0,1)
+ const u=clamp((actor.runPhase||0)+dt*(enabled?1/movement.rampUp:-1/movement.rampDown),0,1)
  actor.runPhase=u
  actor.runBlend=u*u*(3-2*u)
 }
@@ -26,22 +26,22 @@ function stepActor(o,x,y){
  move(o,x,y)
  const length=dist(o,before)
  o.moving=length>.001
- o.walked+=length/(1+.49*o.runBlend)
+ o.walked+=length/(1+movement.strideGain*o.runBlend)
  if(o.moving)o.heading=Math.atan2(o.y-before.y,o.x-before.x)
 }
 function walkPlayer(dt){
  const x=dx+(keys.KeyD||0)-(keys.KeyA||0)
  const y=dy+(keys.KeyS||0)-(keys.KeyW||0)
  const length=Math.hypot(x,y)
- p.sprinting=running()&&length>.09
+ p.sprinting=running()&&length>movement.deadZone
  blendSprint(p,p.sprinting,dt)
- const speed=(1+.72*p.runBlend)*[46,35,48][data.hero]*(data.mods.includes(1)?1.25:1)
- const drive=length<.09?0:speed/Math.max(1,length)
- const response=1-Math.exp(-dt*(drive?12:19))
+ const speed=(1+movement.speedGain*p.runBlend)*heroes[data.hero].speed*(data.mods.includes(1)?movement.servoMultiplier:1)
+ const drive=length<movement.deadZone?0:speed/Math.max(1,length)
+ const response=1-Math.exp(-dt*(drive?movement.districtAccel:movement.districtBrake))
  p.vx+=(x*drive-p.vx)*response;p.vy+=(y*drive-p.vy)*response
  if(!drive&&Math.hypot(p.vx,p.vy)<1)p.vx=p.vy=0
  stepActor(p,p.vx*dt,p.vy*dt)
- if(p.moving)globalThis.sfx?.foot(p,p.walked/(34*actorScale*walkRig[data.hero].stride))
+ if(p.moving)globalThis.sfx?.foot(p,p.walked/(movement.districtHeight*actorScale*heroes[data.hero].stride))
  updateStamina(dt,p.sprinting&&p.moving)
  if(p.moving&&p.raise<.1)p.a=p.heading
 }
@@ -80,7 +80,7 @@ function weaponStep(o,dt,aiming,trigger,distance=100){
    o.ammo=config.capacity;o.reload=null;o.raise=.5
  }
  o.raise=clamp(o.raise+dt*(aiming||trigger||o.age<.62?5.4:-3.8),0,1)
- if(o.reloadRequested||!trigger||o.raise<1||o.age<config.cycle/(o===p&&data.hero===2?1.35:1))return
+ if(o.reloadRequested||!trigger||o.raise<1||o.age<config.cycle/(o===p?heroes[data.hero].fireRate:1))return
  o.age=0;o.ammo--
  globalThis.sfx?.weapon(o)
  const damage=o===p?config.damage*(1+.1*data.rooms[0]):(config.enemyDamage??config.damage)+zone*5
@@ -168,7 +168,7 @@ function drawCombat(t,target,trip){
    const hero=o===p
    const angle=o.moving?o.heading:o.a
    const face=Math.abs(Math.sin(angle))>.8?(Math.sin(angle)>0?1:0):(Math.cos(angle)<0?3:2)
-   const size=hero?34:o.role.size
+   const size=hero?movement.districtHeight:o.role.size
    const x=o.x,y=o.y+10
    let effects
    drawLit(g,x,y,size*actorScale,'street',brush=>{

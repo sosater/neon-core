@@ -120,7 +120,7 @@ function drawLiftDoor(brush,ride,t){
  const at=lerpLift(from.x,seam,approach)
  const floor=lerpLift((home?from.y:from.y+10),limit,approach)
  const foot=lerpLift(floor,y+h*.89,depth)
- const high=(home?200:34*actorScale)*(1-depth*.11)
+ const high=(home?movement.roomHeight:movement.districtHeight*actorScale)*(1-depth*.11)
  if(open>0){
    brush.fillStyle='#080916';brush.fillRect(x,y,w,h)
    if(cabin.naturalWidth){
@@ -145,7 +145,7 @@ function drawLiftDoor(brush,ride,t){
  const face=approach<1&&Math.abs(from.x-seam)>high*.15?(from.x<seam?2:3):arriving?1:0
  const distance=approach*Math.hypot(from.x-seam,from.y+(home?0:10)-limit)+
    (arriving?1-depth:depth)*(limit-y-h*.89)
- if(walking)globalThis.sfx?.foot(ride,distance/(high*walkRig[data.hero].stride))
+ if(walking)globalThis.sfx?.foot(ride,distance/(high*heroes[data.hero].stride))
  brush.save()
  if(depth===1){
    brush.beginPath();brush.rect(x,y,w,h);brush.clip()
@@ -181,7 +181,7 @@ function drawCabin(time,ride,t){
  g.globalAlpha=1;g.globalCompositeOperation='source-over'
  drawPanel(ride,time)
  const foot=266+speed*.7*Math.sin(time*34)
- drawLit(g,335,foot,172,'cabin',layer=>drawWalker(layer,data.hero,335,foot,172,1,0,false,t))
+ drawLit(g,335,foot,movement.cabinHeight,'cabin',layer=>drawWalker(layer,data.hero,335,foot,movement.cabinHeight,1,0,false,t))
  g.restore()
 }
 function drawLandingDisplay(x,y,floor){

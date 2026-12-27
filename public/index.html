@@ -25,6 +25,8 @@ aside>*{position:absolute;background:#110d26d9;padding:2vh}
 <link rel="stylesheet" href="intro.css?v=037">
 <canvas></canvas><aside hidden><div id="hud"></div><button id="exit">❚❚</button><div id="pad"><i></i></div><button id="reload" aria-label="Перезарядить"></button><button id="fire">◎ Огонь</button><div id="tip"></div></aside><main></main>
 <script src="config/weapons.js?v=037"></script>
+<script src="config/characters.js?v=037"></script>
+<script src="config/movement.js?v=037"></script>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),menu=$('main'),ui=$('aside')
 const cyan='#54ffe0',pink='#ff397d',gold='#ffd164',ink='#09091b'
@@ -40,11 +42,11 @@ window.visualViewport?.addEventListener('resize',onresize)
 onresize()
 let data={cash:0,hero:0,gun:0,mods:[],open:0}
 try{Object.assign(data,JSON.parse(localStorage.neon01||'{}'))}catch{}
-const heroes=['Нетраннер','Танк','Стрелок'],mods=['Броня +40 HP','Сервопривод +25% скорости','Оптика +40 м • −18% разброса']
+const mods=['Броня +40 HP','Сервопривод +25% скорости','Оптика +40 м • −18% разброса']
 function panel(title,note,actions){
  clearControls()
  runButton.hidden=true;ui.hidden=true;menu.hidden=false
- menu.innerHTML='<div><small>2187  /  СЕКТОР 07</small><h1>NEON<b>//</b><br>CORE</h1><small>€$ '+data.cash+'  •  '+heroes[data.hero]+'</small></div><section><small>'+title+'</small><p>'+note+'</p></section>'
+ menu.innerHTML='<div><small>2187  /  СЕКТОР 07</small><h1>NEON<b>//</b><br>CORE</h1><small>€$ '+data.cash+'  •  '+heroes[data.hero].name+'</small></div><section><small>'+title+'</small><p>'+note+'</p></section>'
  actions.forEach(([label,fn],i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(i===actions.length-1)b.className='go';$('section').append(b)})
 }
 if(!loadout.includes(data.gun))data.gun=0
@@ -64,8 +66,8 @@ function workbench(){
 function gear(){
  const weapon=arms[data.gun]
  const stats='Магазин '+weapon.capacity+' • Дальность '+weapon.reach+' м • Перезарядка '+weapon.load.toLocaleString('ru')+' с'
- panel('ЭКИПИРОВКА',['Взлом тайников даёт вдвое больше денег','170 HP, медленное движение','Стреляет на 35% быстрее'][data.hero]+'<br>'+stats,[
- ['Класс   ‹ '+heroes[data.hero]+' ›',()=>{data.hero=(data.hero+1)%3;gear()}],
+ panel('ЭКИПИРОВКА',heroes[data.hero].description+'<br>'+stats,[
+ ['Класс   ‹ '+heroes[data.hero].name+' ›',()=>{data.hero=(data.hero+1)%heroes.length;gear()}],
  ['Оружие  ‹ '+weapon.name+' ›',()=>{
    data.gun=loadout[(loadout.indexOf(data.gun)+1)%loadout.length]
    gear()
@@ -97,7 +99,7 @@ let p,walls,foes,loot,shots,zone,cash,count,active=false,keys={},dx=0,dy=0,firin
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),lift={x:55,y:180}
 function start(z){
  leaveRoom()
- Object.assign(lift,{x:55,y:180});zone=z;p={...lift,hp:[90,170,110][data.hero]+40*data.mods.includes(0)+(data.rested?20*data.rooms[2]:0),a:0}
+ Object.assign(lift,{x:55,y:180});zone=z;p={...lift,hp:heroes[data.hero].hp+40*data.mods.includes(0)+(data.rested?20*data.rooms[2]:0),a:0}
  data.rested=false
  walls=[[110,40,65,90],[110,230,65,90],[245,110,60,145],[380,30,85,90],[380,230,85,95],[540,110,40,135]]
  if(z)walls=walls.map(([x,y,w,h])=>[x,360-y-h,w,h/2])
@@ -145,7 +147,7 @@ function tick(dt,t){
  if(p.hp<=0)return stop(true)
  loot=loot.filter(o=>{
  if(dist(o,p)>13)return true
- cash+=(zone+1)*(o.chip?(data.hero===0?200:100):60)
+ cash+=(zone+1)*(o.chip?100*heroes[data.hero].chipMultiplier:60)
  if(o.chip)count++
  return false
  })

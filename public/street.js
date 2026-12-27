@@ -1,4 +1,3 @@
-const actorScale=1.28
 const street=new Image()
 street.src='lower.webp'
 function fillStreet(){

@@ -3,7 +3,7 @@ room.id='room'
 room.innerHTML='<canvas width="1671" height="941"></canvas><div id="overlay"><span></span><button>Снаряжение</button></div><button id="use" hidden></button><output></output>'
 document.body.append(room)
 const view=room.querySelector('canvas'),ctx=view.getContext('2d')
-const [flat,middle,full,...people]=['art0','base1','base2','art1','hero0','hero1'].map(n=>{
+const [flat,middle,full,...people]=['art0','base1','base2',...heroes.map(hero=>hero.atlas)].map(n=>{
  const img=new Image();img.src=n+'.webp';return img
 })
 data.rooms??=[0,0,0]
@@ -37,7 +37,7 @@ function toast(text){
 function home(note='Веди пальцем слева • Подойди к ПК или лифту'){
  try{localStorage.neon01=JSON.stringify(data)}catch{note='Сохранение недоступно'}
  active=false;menu.hidden=ui.hidden=true;room.hidden=false;runButton.hidden=false;clearControls();setRun(false)
- room.querySelector('span').textContent='87  /  '+heroes[data.hero]+'   •   €$ '+data.cash
+ room.querySelector('span').textContent='87  /  '+heroes[data.hero].name+'   •   €$ '+data.cash
  toast(note);cancelAnimationFrame(frameId);frameId=requestAnimationFrame(renderRoom)
 }
 function leaveRoom(){
@@ -61,7 +61,7 @@ let previous=0, stride=0, velocityX=0,velocityY=0,activity=null
 function beginActivity(pet,bed=0){
  const x=pet?788:bed===1?202:bed?184:612
  const y=pet?577:bed===1?456:bed?413:383
- activity={pet,bed,x,y,origin:{...player},elapsed:0,walk:Math.max(120,Math.hypot(x-player.x,y-player.y)/.24),pose:0}
+ activity={pet,bed,x,y,origin:{...player},elapsed:0,walk:Math.max(120,Math.hypot(x-player.x,y-player.y)/movement.roomSpeed),pose:0}
  clearControls();setRun(false)
  velocityX=velocityY=0
  player.runBlend=player.runPhase=0
@@ -100,7 +100,7 @@ function advanceActivity(dt,input){
      player={...a.origin};activity=null
      room.querySelector('button').hidden=false
    }else{
-     player.x+=x/remain*.27*dt;player.y+=y/remain*.27*dt
+     player.x+=x/remain*movement.returnSpeed*dt;player.y+=y/remain*movement.returnSpeed*dt
    }
  }
 }
@@ -139,11 +139,11 @@ function renderRoom(t){
  const before={...player}
  const ix=dx+(keys.KeyD||0)-(keys.KeyA||0),iy=dy+(keys.KeyS||0)-(keys.KeyW||0)
  const input=Math.hypot(ix,iy)
- const strength=input>.09?Math.min(1,(input-.09)/.91)/input:0
- const blend=1-Math.exp(-dt/(strength?88:54))
+ const strength=input>movement.deadZone?Math.min(1,(input-movement.deadZone)/(1-movement.deadZone))/input:0
+ const blend=1-Math.exp(-dt/(strength?movement.roomAccelMs:movement.roomBrakeMs))
  velocityX+=(ix*strength-velocityX)*blend
  velocityY+=(iy*strength-velocityY)*blend
- blendSprint(player,running()&&!activity&&input>.09,dt/1000)
+ blendSprint(player,running()&&!activity&&input>movement.deadZone,dt/1000)
  runButton.hidden=!!activity
  if(activity){
    advanceActivity(dt,input)
@@ -151,7 +151,7 @@ function renderRoom(t){
  }else if(Math.hypot(velocityX,velocityY)>.02){
  const vx=velocityX,vy=velocityY
  face=Math.abs(vx)>Math.abs(vy)?(vx<0?3:2):+(vy>0)
- const scale=dt*.24*(1+.72*player.runBlend)
+ const scale=dt*movement.roomSpeed*(1+movement.speedGain*player.runBlend)
  // The two alcoves connect through the walkway below the dividers.
  const x=player.x,y=player.y
  const across=y>=856
@@ -169,16 +169,16 @@ function renderRoom(t){
  use.classList.toggle('at-lift',focus===sites[1])
  const moving=Math.hypot(player.x-before.x,player.y-before.y)
  const sprinting=running()&&!activity&&moving>.04
- updateStamina(dt/1000,sprinting&&input>.09)
- stride+=moving/(1+.49*player.runBlend)
- if(moving>.04)globalThis.sfx?.foot(player,stride/(200*walkRig[data.hero].stride))
+ updateStamina(dt/1000,sprinting&&input>movement.deadZone)
+ stride+=moving/(1+movement.strideGain*player.runBlend)
+ if(moving>.04)globalThis.sfx?.foot(player,stride/(movement.roomHeight*heroes[data.hero].stride))
  if(activity?.pose>0){
    const {pet,bed,x,y,pose}=activity
    const scene=pet?'cat':bed?'bed'+bed:'sofa'
    const settle=smoothStep(630,1570,pose)
    const cx=x+4+((bed===1?124:179)-x-4)*settle
    const cy=y-75+((bed===1?367:323)-y+75)*settle
-   drawLit(ctx,bed?cx:x,bed?cy:y,200,scene,brush=>{
+   drawLit(ctx,bed?cx:x,bed?cy:y,movement.roomHeight,scene,brush=>{
      if(bed){
        brush.translate(cx,cy)
        brush.rotate(bed===1?1.52*smoothStep(1150,1440,pose):.09*settle)
@@ -187,8 +187,8 @@ function renderRoom(t){
      homePose(brush,data.hero,pet,pose,t,bed,activity.release)
    })
  }else{
-   drawLit(ctx,player.x,player.y,200,'home',brush=>
-     drawWalker(brush,data.hero,player.x,player.y,200,face,stride,moving>.04,t,false,player))
+   drawLit(ctx,player.x,player.y,movement.roomHeight,'home',brush=>
+     drawWalker(brush,data.hero,player.x,player.y,movement.roomHeight,face,stride,moving>.04,t,false,player))
  }
  const out=room.querySelector('output')
  use.hidden=activity?activity.waking:!focus

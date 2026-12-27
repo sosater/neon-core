@@ -11,8 +11,8 @@ function running(){return !exhausted&&!!(sprint||keys.ShiftLeft||keys.ShiftRight
 function updateStamina(dt,draining){
  const previous=stamina
  if(draining&&!exhausted){
-   stamina=Math.max(0,stamina-dt/6)
-   recoveryDelay=.8
+   stamina=Math.max(0,stamina-dt/movement.staminaSeconds)
+   recoveryDelay=movement.recoveryDelay
    if(stamina<.00001){
      stamina=0;exhausted=true;setRun(false)
      runButton.disabled=true
@@ -20,8 +20,8 @@ function updateStamina(dt,draining){
  }else{
    const rest=Math.max(0,dt-recoveryDelay)
    recoveryDelay=Math.max(0,recoveryDelay-dt)
-   stamina=Math.min(1,stamina+rest/5)
-   if(exhausted&&stamina>=.25){exhausted=false;runButton.disabled=false}
+   stamina=Math.min(1,stamina+rest/movement.recoverySeconds)
+   if(exhausted&&stamina>=movement.restartThreshold){exhausted=false;runButton.disabled=false}
  }
  if(previous!==stamina){
    ring.style.strokeDashoffset=100*(1-stamina)
