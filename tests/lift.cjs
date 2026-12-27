@@ -18,7 +18,7 @@ for(const returning of [false,true])for(const zone of [0,1]){
  const run=source=>vm.runInContext(source,context)
  run(fs.readFileSync('public/lift.js','utf8'))
  run(`const noop=()=>{}, g={save:noop,restore:noop,resetTransform:noop,fillRect:noop,canvas:{}}
- const ctx=g,paintRoom=noop,drawStreet=noop,draw=noop
+ const ctx=g,paintRoom=noop,drawStreet=noop,drawPort=noop
  drawLiftDoor=noop
  drawCabin=noop`)
  run(`let display

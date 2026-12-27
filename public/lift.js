@@ -18,16 +18,6 @@ function districtCamera(trip){
  g.scale(zoom,zoom)
  g.translate(-clamp(x-W/(2*zoom),0,680-W/zoom),-clamp(y-H/(2*zoom),0,360-H/zoom))
 }
-function drawPortLift(){
- if(street.naturalWidth){
-   const sx=street.width/680,sy=street.height/360
-   g.drawImage(street,49*sx,28*sy,74*sx,92*sy,lift.x-37,lift.y-115,74,92)
- }
- drawLandingDisplay(lift.x,lift.y-101,2)
- glow(lift.x,lift.y-12,22,cyan)
- g.fillStyle=cyan;g.font='bold 6px monospace'
- g.fillText('‹  ›',lift.x-7,lift.y-51)
-}
 function rideLift(destination,returning=false){
  if(transit)return
  clearControls();setRun(false)
@@ -92,7 +82,7 @@ function advanceLift(t){
    if(ride.home){
      paintRoom(t,ride)
      drawLiftDoor(ctx,ride,t)
-   }else if(zone)draw(t,null,ride)
+   }else if(zone)drawPort(t,null,ride)
    else drawStreet(t,null,ride)
  }
  // Cut between the two cameras only while the screen is completely black.
