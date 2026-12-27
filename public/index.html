@@ -21,8 +21,8 @@ aside>*{position:absolute;background:#110d26d9;padding:2vh}
 @media(orientation:portrait){body:after{content:'↻ Поверни телефон горизонтально';position:fixed;inset:0;background:#100d23;display:grid;place-items:center;font-size:4vw}}
 #room{position:fixed;inset:0;background:#040311;display:grid;place-items:center}#room canvas{position:static;width:min(100vw,177.58vh);height:auto;image-rendering:auto}#overlay{position:absolute;top:3%;left:6%;right:6%;display:flex;justify-content:space-between;align-items:center;color:#98ffef;pointer-events:none}#overlay>* ,output{background:#070b1dee;border:1px solid #53617a;padding:1.9vh 2.4vh}#overlay button{width:auto;margin:0;pointer-events:auto;color:#98ffef}output{position:absolute;bottom:3%;text-align:center;max-width:85%}output:empty{display:none}section{max-height:96vh;overflow:auto;touch-action:pan-y}section button{touch-action:pan-y}
 #sound{position:fixed;z-index:5;top:3%;left:49%;margin:0;width:auto;padding:1.55dvh 2.5dvh;background:#051021e8;border:1px solid #385476;color:#92ffef;font-size:clamp(12px,3.2dvh,19px)}
-</style><link rel="stylesheet" href="mobile.css?v=035">
-<link rel="stylesheet" href="intro.css?v=031">
+</style><link rel="stylesheet" href="mobile.css?v=036">
+<link rel="stylesheet" href="intro.css?v=036">
 <canvas></canvas><aside hidden><div id="hud"></div><button id="exit">❚❚</button><div id="pad"><i></i></div><button id="reload" aria-label="Перезарядить"></button><button id="fire">◎ Огонь</button><div id="tip"></div></aside><main></main>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),menu=$('main'),ui=$('aside')
@@ -39,19 +39,23 @@ window.visualViewport?.addEventListener('resize',onresize)
 onresize()
 let data={cash:0,hero:0,gun:0,mods:[],open:0}
 try{Object.assign(data,JSON.parse(localStorage.neon01||'{}'))}catch{}
-const heroes=['Нетраннер','Танк','Стрелок'],guns=['Пистолет','Дробовик'],mods=['Броня +40 HP','Сервопривод +25% скорости','Оптика +40 м • −18% разброса']
+const heroes=['Нетраннер','Танк','Стрелок'],guns=['Пистолет','Дробовик',null,null,'Винтовка «Вектор-74»','Винтовка «Бастион»','ПП «Рой»'],mods=['Броня +40 HP','Сервопривод +25% скорости','Оптика +40 м • −18% разброса']
 function panel(title,note,actions){
  clearControls()
  runButton.hidden=true;ui.hidden=true;menu.hidden=false
  menu.innerHTML='<div><small>2187  /  СЕКТОР 07</small><h1>NEON<b>//</b><br>CORE</h1><small>€$ '+data.cash+'  •  '+heroes[data.hero]+'</small></div><section><small>'+title+'</small><p>'+note+'</p></section>'
  actions.forEach(([label,fn],i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(i===actions.length-1)b.className='go';$('section').append(b)})
 }
-data.attachments??=[false,false]
+const loadout=[0,1,4,5,6]
+if(!loadout.includes(data.gun))data.gun=0
+data.attachments??=[]
 function workbench(){
  const index=data.gun
- const price=index?450:300
+ const [name,price]={
+   0:['Коллиматор',300],1:['Дульная насадка',450],
+   4:['Передняя рукоять',500],5:['Оптический прицел',640],6:['Компенсатор',400]
+ }[index]
  const fitted=data.attachments[index]
- const name=index?'Дульная насадка':'Коллиматор'
  panel('ВЕРСТАК • '+guns[index], 'Баланс €$ '+data.cash+' • '+name+' уменьшает разброс на 20%. Суммарное снижение сейчас '+Math.round((1-accuracyFactor(index))*100)+'%.',[
  [fitted?name+' ✓':'Установить • €$ '+price,()=>{
    if(fitted)return
@@ -60,9 +64,15 @@ function workbench(){
    home(name+' установлен • разброс −20%')
  }],['Снаряжение',gear],['В квартиру',()=>home()]])
 }
-function gear(){panel('ЭКИПИРОВКА',['Взлом тайников даёт вдвое больше денег','170 HP, медленное движение','Стреляет на 35% быстрее'][data.hero],[
+function gear(){
+ const weapon=arms[data.gun]
+ const stats='Магазин '+weapon.capacity+' • Дальность '+weapon.reach+' м • Перезарядка '+weapon.load.toLocaleString('ru')+' с'
+ panel('ЭКИПИРОВКА',['Взлом тайников даёт вдвое больше денег','170 HP, медленное движение','Стреляет на 35% быстрее'][data.hero]+'<br>'+stats,[
  ['Класс   ‹ '+heroes[data.hero]+' ›',()=>{data.hero=(data.hero+1)%3;gear()}],
- ['Оружие  ‹ '+guns[data.gun]+' ›',()=>{data.gun^=1;gear()}],...(data.rooms[0]?[['Обвесы • Верстак',workbench]]:[]),['Сохранить',()=>home()]])}
+ ['Оружие  ‹ '+guns[data.gun]+' ›',()=>{
+   data.gun=loadout[(loadout.indexOf(data.gun)+1)%loadout.length]
+   gear()
+ }],...(data.rooms[0]?[['Обвесы • Верстак',workbench]]:[]),['Сохранить',()=>home()]])}
 function shop(note='Установка для всех классов'){
  panel('КЛИНИКА',note,[...mods.map((name,i)=>[name+(data.mods.includes(i)?' ✓':' • '+(i+1)*(200-20*data.rooms[1])),()=>{
  if(data.mods.includes(i))return
@@ -178,16 +188,16 @@ let last=0
 function frame(t){
  if(transit)advanceLift(t)
  else if(active&&innerWidth>innerHeight)tick(Math.min(.03,(t-last)/1000),t)
- else if(!active&&room.hidden)city(t)
+ else if(!active&&room.hidden&&!room.inert)city(t)
  globalThis.sfx?.update()
  last=t;requestAnimationFrame(frame)
 }
-</script><script src="street.js?v=035"></script><script src="walker.js?v=035"></script>
-<script src="gun-animation.js?v=035"></script>
-<script src="squad.js?v=035"></script>
-<script src="impact-animation.js?v=035"></script>
-<script src="ballistics.js?v=035"></script>
-<script src="combat.js?v=035"></script>
-<script src="home-animation.js?v=035"></script>
-<script src="controls.js?v=030"></script><script src="sound.js?v=035"></script><script src="intro.js?v=031"></script><script src="lift.js?v=035"></script><script src="room.js?v=035">
+</script><script src="shadows.js?v=036"></script><script src="street.js?v=036"></script><script src="walker.js?v=036"></script>
+<script src="gun-animation.js?v=036"></script>
+<script src="squad.js?v=036"></script>
+<script src="impact-animation.js?v=036"></script>
+<script src="ballistics.js?v=036"></script>
+<script src="combat.js?v=036"></script>
+<script src="home-animation.js?v=036"></script>
+<script src="controls.js?v=036"></script><script src="sound.js?v=036"></script><script src="window-scene.js?v=036"></script><script src="intro.js?v=036"></script><script src="lift.js?v=036"></script><script src="room.js?v=036">
 </script></html>

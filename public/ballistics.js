@@ -90,9 +90,9 @@ function drawSpray(f){
    const t=age/d.life
    if(t>=1)continue
    const u=1-(1-t)**2
-   const x=f.x+d.dx*u,y=f.y-8+d.dy*u+18*t*t-4*d.height*t*(1-t)
+   const x=f.x+d.dx*u,y=f.y-13+d.dy*u+23*t*t-4*d.height*t*(1-t)
    // Stretch the droplet along its instantaneous velocity on the first frames.
-   const vx=d.dx*(2-2*t),vy=d.dy*(2-2*t)+36*t-4*d.height*(1-2*t)
+   const vx=d.dx*(2-2*t),vy=d.dy*(2-2*t)+46*t-4*d.height*(1-2*t)
    const len=Math.max(d.size,Math.hypot(vx,vy)*.081*(1-t))
    g.save();g.translate(x,y);g.rotate(Math.atan2(vy,vx))
    fleck(-len,-d.size*.29,len,d.size*.6,'#b4052b')
@@ -110,8 +110,8 @@ function drawRound(s){
  // Only the visible streak starts at the barrel.
  const muzzle=s.owner.muzzle
  const start=muzzle?.when===s.fired?muzzle:null
- const mx=start?.x??s.fromX+dx*14,my=start?.y??s.fromY-8+dy*14
- const x=s.x,y=s.y-8
+ const mx=start?.x??s.fromX+dx*14,my=start?.y??s.fromY-13+dy*14
+ const x=s.x,y=s.y-13
  const clearance=s.through?(x-s.through.x)*dx+(s.y-s.through.y)*dy-4:Infinity
  const length=Math.min(trail,clearance,(x-mx)*dx+(y-my)*dy)
  if(length<=0)return

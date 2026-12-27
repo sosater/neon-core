@@ -1,3 +1,4 @@
+const actorScale=1.28
 const street=new Image()
 street.src='lower.webp'
 function fillStreet(){
@@ -11,6 +12,7 @@ function drawStreet(t,target,trip){
  if(!street.naturalWidth){rect(0,0,W,H,ink);return}
  g.save();districtCamera(trip)
  g.drawImage(street,0,0,680,360)
+ drawLandingDisplay(86,42,1)
  for(let i=0;i<180;i++)rect(i*113%680,(t*.19+i*67)%360,.45,4,'#accaff44')
  glow(lift.x,130,21,cyan)
  if(!trip){g.fillStyle=cyan;g.font='bold 6px monospace';g.fillText('‹  ›',79,92)}

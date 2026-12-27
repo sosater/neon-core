@@ -19,7 +19,7 @@ const sites=[
  ['Медблок',1490,330,1260,470,()=>shop("Медблок • установка имплантов")],
  ['Кровать',190,335,355,465,rest]
 ]
-function rest(){data.rested=true;home('Отдых • +20 HP на следующую вылазку')}
+function rest(){beginActivity(false,data.rooms[2])}
 function build(){
  panel('ПК • СТРОИТЕЛЬСТВО','Чертежи • '+data.plans+'   /   Вынеси хотя бы один чип за вылазку, чтобы получить чертёж.',[
  ...names.map((n,i)=>{
@@ -58,9 +58,10 @@ function interact(){
 addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyE')interact()})
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
 let previous=0, stride=0, velocityX=0,velocityY=0,activity=null
-function beginActivity(pet){
- const x=pet?788:612,y=pet?577:383
- activity={pet,x,y,origin:{...player},elapsed:0,walk:Math.max(120,Math.hypot(x-player.x,y-player.y)/.24),pose:0}
+function beginActivity(pet,bed=0){
+ const x=pet?788:bed===1?202:bed?184:612
+ const y=pet?577:bed===1?456:bed?413:383
+ activity={pet,bed,x,y,origin:{...player},elapsed:0,walk:Math.max(120,Math.hypot(x-player.x,y-player.y)/.24),pose:0}
  clearControls();setRun(false)
  velocityX=velocityY=0
  player.runBlend=player.runPhase=0
@@ -78,10 +79,19 @@ function advanceActivity(dt,input){
    face=Math.abs(x)>Math.abs(y)?(x<0?3:2):+(y>0)
  }else if(!a.waking){
    a.pose=Math.min(a.pet?3450:1950,a.pose+dt)
+   if(a.bed&&a.pose>=1600&&!a.rested){
+     data.rested=a.rested=true
+     toast('Отдых • +'+20*a.bed+' HP на следующую вылазку')
+     try{localStorage.neon01=JSON.stringify(data)}catch{toast('Сохранение недоступно')}
+   }
    if(a.pet&&a.pose===3450){a.pose=650;a.waking=true}
  }else if(a.pose>0){
-   if(a.pet&&a.pose>960)a.pose=960
-   a.pose=Math.max(0,a.pose-dt*(a.pet?1.15:1.75))
+   if(a.pet&&a.pose>960){
+     // Finish the current stroke from its actual position when interrupted.
+     a.release=Math.min(1,(a.release||0)+dt/250)
+     a.pose=Math.min(3450,a.pose+dt)
+     if(a.release===1||a.pose===3450)a.pose=650
+   }else a.pose=Math.max(0,a.pose-dt*(a.pet?1.15:1.75))
  }else{
    face=1
    const x=a.origin.x-player.x,y=a.origin.y-player.y
@@ -94,12 +104,13 @@ function advanceActivity(dt,input){
    }
  }
 }
+let roomReveal=0
 function paintRoom(t,trip){
  const w=Math.min(2100,Math.round(941*W/H))
  if(view.width!==w)view.width=w
- const zoom=1.28+(trip?.focus||0)*1.13
+ const zoom=1.28+(trip?.focus||0)*1.13+1.24*roomReveal
  const x=trip?player.x+(1474-player.x)*trip.focus:player.x
- const y=trip?player.y-72+(717-player.y+72)*trip.focus:player.y-72
+ const y=trip?player.y-72+(717-player.y+72)*trip.focus:player.y-72-138*roomReveal
  ctx.setTransform(zoom,0,0,zoom,-clamp(x*zoom-w/2,0,1671*zoom-w),-clamp(y*zoom-470,0,941*zoom-941))
  ctx.drawImage(flat,0,0,1671,941)
  ;[[22,525,546,360],[1330,100,310,396],[33,99,291,403]].forEach(([x,y,w,h],i)=>{
@@ -160,11 +171,24 @@ function renderRoom(t){
  const sprinting=running()&&!activity&&moving>.04
  updateStamina(dt/1000,sprinting&&input>.09)
  stride+=moving/(1+.49*player.runBlend)
- if(moving>.04)globalThis.sfx?.foot(player,stride/(170*walkRig[data.hero].stride))
- if(activity?.pose>0)homePose(ctx,data.hero,activity.pet,activity.pose,t)
- else{
-   ctx.fillStyle='#030416ad';ctx.beginPath();ctx.ellipse(player.x,player.y,50,12,0,0,7);ctx.fill()
-   drawWalker(ctx,data.hero,player.x,player.y,170,face,stride,moving>.04,t,false,player)
+ if(moving>.04)globalThis.sfx?.foot(player,stride/(200*walkRig[data.hero].stride))
+ if(activity?.pose>0){
+   const {pet,bed,x,y,pose}=activity
+   const scene=pet?'cat':bed?'bed'+bed:'sofa'
+   const settle=smoothStep(630,1570,pose)
+   const cx=x+4+((bed===1?124:179)-x-4)*settle
+   const cy=y-75+((bed===1?367:323)-y+75)*settle
+   drawLit(ctx,bed?cx:x,bed?cy:y,200,scene,brush=>{
+     if(bed){
+       brush.translate(cx,cy)
+       brush.rotate(bed===1?1.52*smoothStep(1150,1440,pose):.09*settle)
+       brush.translate(-616,-308)
+     }
+     homePose(brush,data.hero,pet,pose,t,bed,activity.release)
+   })
+ }else{
+   drawLit(ctx,player.x,player.y,200,'home',brush=>
+     drawWalker(brush,data.hero,player.x,player.y,200,face,stride,moving>.04,t,false,player))
  }
  const out=room.querySelector('output')
  use.hidden=activity?activity.waking:!focus

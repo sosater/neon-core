@@ -8,7 +8,7 @@ globalThis.sfx=(()=>{
  let muted=false,ctx,bus,scene='',hornAt=0
  try{muted=localStorage.neonMuted==='1'}catch{}
  const buffers=new Map(),loops=new Map(),steps=new WeakMap()
- const names='lift-call lift-door lift-ride sky jet glitch dive landing pc lamp purr step1 step2 step3 step4 run1 run2 run3 pistol shotgun smg rifle reload pump rain traffic horn'.split(' ')
+ const names='lift-call lift-door lift-ride sky jet glitch dive landing pc lamp purr step1 step2 step3 step4 run1 run2 run3 pistol shotgun smg rifle reload pump rain traffic horn drag switch vector bastion swarm magazine alley nightglass undertow'.split(' ')
  const files=names.map(n=>fetch('audio/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))
  function label(){
    btn.textContent=muted?'× ♪':'♪'
@@ -65,12 +65,59 @@ globalThis.sfx=(()=>{
    node.level=volume
    if(!volume){node.src.stop(ctx.currentTime+.65);loops.delete(name)}
  }
+ // A single score voice. Fade to silence and wait for the old source to stop
+ // before starting another. A menu or rapid scene change can cancel a target.
+ let score=null,silenceUntil=0
+ function soundtrack(name,volume){
+   const now=ctx.currentTime
+   if(score&&score.name!==name){
+     const gain=score.gain.gain
+     gain.cancelScheduledValues(now)
+     gain.setValueAtTime(gain.value,now)
+     silenceUntil=now+.34
+     gain.linearRampToValueAtTime(0,silenceUntil)
+     score.src.stop(silenceUntil)
+     score=null
+   }
+   if(!name||now<silenceUntil)return
+   if(!score){
+     const node=play(name,0,0,1,true)
+     if(!node)return
+     score={...node,name}
+   }
+   if(score.level!==volume){
+     score.gain.gain.setTargetAtTime(volume,now,.28)
+     score.level=volume
+   }
+ }
+
+ // Loot and floor contact are evaluated on the same simulation clock as the
+ // on-screen effects. A body can land only once even after pause/resume.
+ const landed=new WeakSet()
+ let previousCash=0
+ function streetSounds(){
+   if(cash>previousCash)play('switch',.17,0,1.35)
+   previousCash=cash
+   for(const o of fallen){
+     if(landed.has(o)||combatTime-o.hitTime<landAt[o.death])continue
+     landed.add(o)
+     play('landing',.53/(1+dist(o,p)/160),(o.x-p.x)/150,.9+.2*Math.random())
+     play('step3',.21,(o.x-p.x)/150,.72)
+   }
+ }
+ document.addEventListener('click',e=>{
+   if(e.target.closest('#room button,main button,#exit'))play('switch',.11,0,1.08)
+ },true)
  function update(){
    if(cinematic)return
    if(!ctx||ctx.state!=='running'||muted)return
    const street=active&&innerWidth>innerHeight,home=!room.hidden&&!active&&!transit
    const next=street?'street':home?'home':'pause'
    if(scene!==next){scene=next;hornAt=ctx.currentTime+5+Math.random()*6}
+   soundtrack(street?'undertow':home?'nightglass':null,street?.29:(activity?.pet ? .12 : .22))
+   if(street)streetSounds()
+   else if(!p||home||transit)previousCash=0
+   bed('alley',street?.17:home?.026:0)
    bed('rain',street?.34:home?.038:0)
    bed('traffic',street?.22:home?.016:0)
    bed('pc',home?.045+.23/(1+dist(player,{x:1090,y:478})/120):0)
@@ -93,9 +140,12 @@ globalThis.sfx=(()=>{
  }
  function weapon(actor,reload=false){
    const enemy=actor!==p
-   const name=reload?(actor.gun===1?'pump':'reload'):['pistol','shotgun','smg','rifle'][actor.gun]
-   const level=(enemy?.68/(1+dist(actor,p)/100):1)*(reload?(actor.gun===1?.26:.48):[.97,.81,.56,.82][actor.gun])
-   play(name,level,enemy?(actor.x-p.x)/150:0,.97+Math.random()*.06)
+   const automatic=actor.gun>=4
+   const name=reload?(actor.gun===1?'pump':automatic?'magazine':'reload'):
+     ['pistol','shotgun','smg','rifle','vector','bastion','swarm'][actor.gun]
+   const level=(enemy?.68/(1+dist(actor,p)/100):1)*(reload?(actor.gun===1?.26:.48):[.97,.81,.56,.82,.77,.67,.59][actor.gun])
+   const rate=reload&&automatic?1.728/arms[actor.gun].load:.97+Math.random()*.06
+   play(name,level,enemy?(actor.x-p.x)/150:0,rate)
  }
  let cinematic=true
  const cues=new Set()
@@ -107,6 +157,8 @@ globalThis.sfx=(()=>{
      if(time<buffers.get(name).duration)play(name,volume,0,1,false,time)
    }
    const stopped=fall>=2.45
+   soundtrack('nightglass',stopped?.105:fall>=0?.07:.21)
+   bed('alley',stopped?.21:t>8?.095:.03)
    bed('sky',stopped?.08:.29)
    bed('traffic',stopped?.045:t>9?.14:.02)
    bed('rain',stopped?.24:fall>=0?.12:.035)
@@ -135,5 +187,8 @@ globalThis.sfx=(()=>{
    }[cue]
    play(file,level,0,rate)
  }
- return {update,foot,weapon,intro,endIntro,elevator}
+ function drag(){
+   play('drag',.84)
+ }
+ return {update,foot,weapon,intro,endIntro,elevator,drag}
 })()

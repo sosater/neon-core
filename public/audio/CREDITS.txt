@@ -73,3 +73,17 @@ lift-ride.mp3 — Yoyodaman234, elevator travel 7b
 https://freesound.org/people/Yoyodaman234/sounds/341196/
 Button and latch on all three — conath, Elevator going down
 https://freesound.org/people/conath/sounds/531791/
+
+NEON // CORE — original electronic score and ambience (v0.36)
+Original instrumentals and sound effects created for this game with OpenAI Sound.
+nightglass.mp3 — Nightglass, 36 s. Ambient synths, title and apartment.
+undertow.mp3 — Undertow, 48 s. Dark electronic pulse, district exploration.
+alley.mp3 — Alley, urban rain and traffic, trimmed and looped.
+drag.mp3 — cigarette draw, edited close-up foley.
+Original recordings edited for levels, loop seams and MP3 delivery.
+
+vector.mp3, bastion.mp3 and swarm.mp3 — custom layers of the CC0 weapons
+recordings by kurt, Cymeon, michorvath and SpringySpringo credited above.
+magazine.mp3 and switch.mp3 — edits from assaultriflereload1_0.wav
+and gunreload1.wav by SpringySpringo, CC0
+https://opengameart.org/content/gun-reload-sounds

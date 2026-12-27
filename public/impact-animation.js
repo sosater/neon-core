@@ -69,13 +69,12 @@ function drawFallenSquad(o){
  const index=Math.min(strip.length-1,Math.floor((combatTime-o.hitTime)/fallInterval[o.death]))
  const key=o.role.skin+':'+strip[index]
  if(!fallTiles.has(key))fallTiles.set(key,paintFall(o.role,strip[index]))
- g.save()
- g.translate(o.x,o.y+10)
- if(Math.cos(o.a)<0)g.scale(-1,1)
- g.fillStyle='#07031780'
- g.beginPath()
- g.ellipse(0,0,index>=strip.length-2?16:10,3,0,0,Math.PI*2)
- g.fill()
- g.drawImage(fallTiles.get(key),-24,-40,48,48)
- g.restore()
+ const x=o.x,y=o.y+10
+ drawLit(g,x,y,o.role.size*actorScale,index===strip.length-1?'fallen':'street',brush=>{
+   brush.save()
+   brush.translate(x,y)
+   brush.scale((Math.cos(o.a)<0?-1:1)*actorScale,actorScale)
+   brush.drawImage(fallTiles.get(key),-24,-40,48,48)
+   brush.restore()
+ })
 }

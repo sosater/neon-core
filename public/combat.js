@@ -1,14 +1,18 @@
 // Combat uses seconds of unpaused simulation time. World coordinates are at the body.
 const arms=[
- {capacity:12,cycle:.29,load:1.4,spread:[0],speed:710},
- {capacity:5,cycle:.77,load:2.4,spread:[-.104,0,.104],speed:570},
+ {capacity:12,reach:145,cycle:.29,load:1.4,spread:[0],speed:710},
+ {capacity:5,reach:95,cycle:.77,load:2.4,spread:[-.104,0,.104],speed:570},
  {capacity:18,cycle:.12,load:1.55,spread:[0],damage:6,speed:370},
- {capacity:20,cycle:.21,load:2,spread:[0],damage:10,speed:475}
+ {capacity:20,cycle:.21,load:2,spread:[0],damage:10,speed:475},
+ // Player automatics. Bloom accumulates under sustained fire and falls off in short pauses.
+ {capacity:30,reach:174,cycle:.145,load:1.9,spread:[0],damage:14,speed:845,cone:.76,bloom:.28},
+ {capacity:20,reach:196,cycle:.205,load:2.26,spread:[0],damage:22,speed:910,cone:.66,bloom:.44},
+ {capacity:32,reach:114,cycle:.09,load:1.48,spread:[0],damage:9,speed:655,cone:1.12,bloom:.18}
 ]
 const reloadBtn=$('#reload')
 let queuedFire=false,combatTime=0
 function armActor(o,index){
- Object.assign(o,{gun:index,ammo:arms[index].capacity,reload:null,raise:0,
+ Object.assign(o,{gun:index,ammo:arms[index].capacity,reload:null,reloadRequested:false,raise:0,bloom:0,
    age:Infinity,runPhase:0,runBlend:0,walked:0,moving:false,vx:0,vy:0,hitTime:-1})
 }
 function initFight(){
@@ -47,7 +51,7 @@ function walkPlayer(dt){
  p.vx+=(x*drive-p.vx)*response;p.vy+=(y*drive-p.vy)*response
  if(!drive&&Math.hypot(p.vx,p.vy)<1)p.vx=p.vy=0
  stepActor(p,p.vx*dt,p.vy*dt)
- if(p.moving)globalThis.sfx?.foot(p,p.walked/(34*walkRig[data.hero].stride))
+ if(p.moving)globalThis.sfx?.foot(p,p.walked/(34*actorScale*walkRig[data.hero].stride))
  updateStamina(dt,p.sprinting&&p.moving)
  if(p.moving&&p.raise<.1)p.a=p.heading
 }
@@ -66,7 +70,8 @@ function accuracyFactor(gun){
 }
 function aimError(o,distance,random=Math.random){
  const motion=!o.moving?1:o.sprinting?2.45:1.55
- const sigma=(.046+.000145*distance)*motion*accuracyFactor(o.gun)
+ const cone=(arms[o.gun].cone??1)*(1+(o.bloom||0))
+ const sigma=(.046+.000145*distance)*motion*accuracyFactor(o.gun)*cone
  // Box-Muller sample, bounded to keep the cone facing forward at close range.
  const noise=Math.sqrt(-2*Math.log(1-random()))*Math.cos(2*Math.PI*random())
  return clamp(noise*sigma,-.58,.58)
@@ -74,6 +79,7 @@ function aimError(o,distance,random=Math.random){
 function weaponStep(o,dt,aiming,trigger,distance=100){
  const config=arms[o.gun]
  o.age+=dt
+ if(o.bloom)o.bloom=Math.max(0,o.bloom-dt*(o.age>config.cycle+.035?4:1.3))
  if(!o.ammo||o.reloadRequested)reloadWeapon(o)
  if(o.reload!==null){
    const previousReload=o.reload
@@ -83,11 +89,12 @@ function weaponStep(o,dt,aiming,trigger,distance=100){
    o.ammo=config.capacity;o.reload=null;o.raise=.5
  }
  o.raise=clamp(o.raise+dt*(aiming||trigger||o.age<.62?5.4:-3.8),0,1)
- if(!trigger||o.raise<1||o.age<config.cycle/(o===p&&data.hero===2?1.35:1))return
+ if(o.reloadRequested||!trigger||o.raise<1||o.age<config.cycle/(o===p&&data.hero===2?1.35:1))return
  o.age=0;o.ammo--
  globalThis.sfx?.weapon(o)
- const damage=o===p?24*(1+.1*data.rooms[0]):(config.damage??14)+zone*5
+ const damage=o===p?(config.damage??24)*(1+.1*data.rooms[0]):(config.damage??14)+zone*5
  const aim=o.a+(o===p?aimError(o,distance):0)
+ if(config.bloom)o.bloom=Math.min(.92,o.bloom+config.bloom)
  for(const offset of config.spread){
    const angle=aim+offset*(o===p?accuracyFactor(o.gun):1)
    shots.push({x:o.x,y:o.y,fromX:o.x,fromY:o.y,owner:o,fired:combatTime,gun:o.gun,angle,damage,bad:o!==p,
@@ -100,9 +107,9 @@ function weaponStep(o,dt,aiming,trigger,distance=100){
 function fight(dt,t){
  combatTime+=dt
  walkPlayer(dt)
- const reach=(p.gun?95:145)+40*data.mods.includes(2)
+ const reach=arms[p.gun].reach+40*data.mods.includes(2)
  const target=foes.filter(o=>dist(o,p)<reach&&visible(o)).sort((a,b)=>dist(p,a)-dist(p,b))[0]
- if(target&&p.age>.095)p.a=Math.atan2(target.y-p.y,target.x-p.x)
+ if(target&&p.age>Math.min(.095,arms[p.gun].cycle*.44))p.a=Math.atan2(target.y-p.y,target.x-p.x)
  else if(p.moving&&p.age>.18)p.a=p.heading
  weaponStep(p,dt,!!target,queuedFire||firing||keys.Space,target?dist(p,target):reach)
  for(const o of foes){
@@ -155,7 +162,7 @@ function advanceRound(s,dt){
      }
    }
    if(wall){
-     sparks.push({x:s.x,y:s.y-8,when:combatTime,angle:s.angle})
+     sparks.push({x:s.x,y:s.y-13,when:combatTime,angle:s.angle})
    }
    if(hit||wall){s.range=0;break}
  }
@@ -170,22 +177,37 @@ function drawCombat(t,target,trip){
    const hero=o===p
    const angle=o.moving?o.heading:o.a
    const face=Math.abs(Math.sin(angle))>.8?(Math.sin(angle)>0?1:0):(Math.cos(angle)<0?3:2)
-   g.fillStyle='#030416aa';g.beginPath();g.ellipse(o.x,o.y+10,10,3,0,0,7);g.fill()
-
+   const size=hero?34:o.role.size
+   const x=o.x,y=o.y+10
+   let effects
+   drawLit(g,x,y,size*actorScale,'street',brush=>{
+     brush.save()
+     brush.translate(x,y)
+     brush.scale(actorScale,actorScale)
+     brush.translate(-x,-y)
+     if(hero){
+       const hip=drawWalker(brush,data.hero,x,y,size,face,o.walked/actorScale,o.moving,t,true,o)
+       if(hip)effects=drawGun(brush,o,combatTime*1000,hip,actorScale)
+     }else drawSquad(o,brush)
+     brush.restore()
+   })
+   effects?.(g)
+   // The effects renderer and collisions use world coordinates.
+   if(o.age===0&&o.muzzle?.when===combatTime){
+     o.muzzle.x=x+(o.muzzle.x-x)*actorScale
+     o.muzzle.y=y+(o.muzzle.y-y)*actorScale
+   }
+   const bar=y-size*actorScale-4
    if(!hero){
-     drawSquad(o)
-     const bar=o.y+6-o.role.size
-     rect(o.x-8,bar,16,2,ink)
-     rect(o.x-8,bar,16*o.hp/o.maxHp,1.5,pink)
+     rect(x-9,bar,18,2,ink)
+     rect(x-9,bar,18*o.hp/o.maxHp,1.5,pink)
    }else{
-     const hip=drawWalker(g,data.hero,o.x,o.y+10,34,face,o.walked,o.moving,t,true,o)
-     if(hip)drawGun(g,o,combatTime*1000,hip)
-     g.fillStyle=cyan;g.font='bold 9px sans-serif';g.fillText('⌄',p.x-3,p.y-25)
+     g.fillStyle=cyan;g.font='bold 9px sans-serif';g.fillText('⌄',x-3,bar+3)
    }
  }
  drawBallistics()
  if(target){
-   g.save();g.translate(target.x,target.y-7)
+   g.save();g.translate(target.x,target.y-12)
    g.strokeStyle='#ff3039';g.shadowColor='#210000';g.shadowBlur=3;g.lineWidth=1.25
    const r=combatTime-target.hitTime<.09?6:8
    for(let n=0;n<4;n++){

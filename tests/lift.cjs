@@ -21,7 +21,14 @@ for(const returning of [false,true])for(const zone of [0,1]){
  const ctx=g,paintRoom=noop,drawStreet=noop,draw=noop
  drawLiftDoor=noop
  drawCabin=noop`)
+ run(`let display
+ const rect=noop
+ g.fillText=label=>{display=label}`)
  run('rideLift(zone,active);rideLift(zone,false)')
+ const read=time=>run('drawPanel(transit,'+time+');display')
+ assert.equal(read(.25),String(returning?zone+1:87))
+ for(let i=5;i<=18;i++)assert.doesNotMatch(read(i/10),/\d/)
+ assert.equal(read(2.15),String(returning?87:zone+1))
  assert.equal(context.room.inert,true)
  run('for(let t=0;t<=7350;t+=30)advanceLift(t)')
  assert.equal(context.active,false)

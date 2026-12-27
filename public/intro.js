@@ -4,7 +4,7 @@ function startIntro() {
  screen.setAttribute('aria-label','Заставка NEON//CORE')
  screen.innerHTML='<canvas aria-hidden="true"></canvas><button id="intro-audio">▷ Включить звук</button><button id="intro-continue" hidden><span aria-hidden="true">›</span>Нажмите, чтобы продолжить<span aria-hidden="true">‹</span></button>'
  document.body.append(screen)
- const canvas=screen.querySelector('canvas'), paint=canvas.getContext('2d',{alpha:false})
+ const canvas=screen.querySelector('canvas'), paint=canvas.getContext('2d')
  const audioButton=screen.querySelector('#intro-audio'), proceed=screen.querySelector('#intro-continue')
  audioButton.onclick=e=>{
    e.stopPropagation()
@@ -37,15 +37,6 @@ function startIntro() {
    if(w===width&&h===height)return
    canvas.width=width=w
    canvas.height=height=h
- }
- function imageAt(name,y=0,zoom=1,opacity=1){
-   const image=images[name]
-   if(!image.naturalWidth||opacity<=0)return
-   const scale=Math.max(width/image.width,height/image.height)*zoom
-   const w=image.width*scale,h=image.height*scale
-   paint.globalAlpha=opacity
-   paint.drawImage(image,(width-w)/2,(height-h)/2+y,w,h)
-   paint.globalAlpha=1
  }
  function sky(t,reveal){
    const h=height,w=width
@@ -185,23 +176,7 @@ function startIntro() {
      paint.drawImage(streak,0,0,width,height)
    }
  }
- function rainAndSmoke(t,opacity){
-   paint.globalAlpha=opacity*.32
-   paint.fillStyle='#8cbed6'
-   for(let i=0;i<44;i++){
-     const x=width*(.12+(i*37%83)/109)
-     const y=(i*101+t*(26+i%7*9))%(height*.72)
-     paint.fillRect(Math.round(x),Math.round(y),1,3+i%5)
-   }
-   for(let i=0;i<12;i++){
-     const age=(t*.85+i/12)%1
-     paint.globalAlpha=opacity*.22*(1-age)
-     const x=width*(.475-age*.036+Math.sin(age*12)*.008)
-     const y=height*(.309-age*.17)
-     paint.fillRect(Math.round(x),Math.round(y),2+age*7,2+age*4)
-   }
-   paint.globalAlpha=1
- }
+ let cigarette=false
  function enterRoom(){
    if(roomStarted)return
    roomStarted=true
@@ -259,14 +234,18 @@ function startIntro() {
    }else if(elapsed<2.45){
      fallScene(elapsed)
    }else{
-     const entry=smooth(4,5.24,elapsed)
-     imageAt('window',entry*height*.075,1+entry*.43)
-     rainAndSmoke(elapsed,1-entry)
-     if(elapsed>=4){
-       enterRoom()
-       screen.style.opacity=1-smooth(4.24,5.32,elapsed)
-       if(elapsed>=5.32){finish();return}
+     const time=elapsed-2.45
+     if(time>=.96&&!cigarette){
+       cigarette=true
+       globalThis.sfx?.drag?.()
      }
+     if(time>=3.29){
+       enterRoom()
+       roomReveal=1-smooth(3.62,5.08,time)
+       screen.style.background='transparent'
+     }
+     windowScene(paint,images.window,width,height,time,smooth)
+     if(time>=5.08){finish();return}
    }
    frameId=requestAnimationFrame(render)
  }

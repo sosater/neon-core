@@ -17,11 +17,11 @@ function squadPatch(ctx,x,y,w,h,dx,dy,dw,dh){
  const sheet=actorSheet(squadAtlas),unit=sheet.width/1536
  ctx.drawImage(sheet,x*unit,y*unit,w*unit,h*unit,dx,dy,dw,dh)
 }
-function drawSquad(o){
+function drawSquad(o,g){
  const r=o.role
  if(!squadAtlas.naturalWidth)return
  const side=Math.cos(o.a)<0?-1:1, s=r.size/(r.end-r.top)
- const phase=o.walked/(r.size*.76)%1
+ const phase=o.walked/(r.size*actorScale*.76)%1
  const bob=o.moving?7*Math.sin(phase*Math.PI*4):2*Math.sin(combatTime*3+o.i)
  const aiming=o.raise>.45&&o.reload===null
  const hip=r.belt+12+bob
