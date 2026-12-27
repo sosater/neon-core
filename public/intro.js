@@ -4,7 +4,7 @@ function startIntro() {
  screen.setAttribute('aria-label','Заставка NEON//CORE')
  screen.innerHTML='<canvas aria-hidden="true"></canvas><button id="intro-audio">▷ Включить звук</button><button id="intro-continue" hidden><span aria-hidden="true">›</span>Нажмите, чтобы продолжить<span aria-hidden="true">‹</span></button>'
  document.body.append(screen)
- const canvas=pixelStage(screen.querySelector('canvas')), paint=canvas.getContext('2d')
+ const canvas=screen.querySelector('canvas'), paint=canvas.getContext('2d')
  const audioButton=screen.querySelector('#intro-audio'), proceed=screen.querySelector('#intro-continue')
  audioButton.onclick=e=>{
    e.stopPropagation()
@@ -16,7 +16,11 @@ function startIntro() {
  const ready=Promise.all(['horizon','moon','jet','roof','facade','window'].map(name=>new Promise(resolve=>{
    const image=new Image()
    images[name]=image
-   image.onload=image.onerror=resolve
+   image.onerror=resolve
+   image.onload=()=>{
+     images[name]=sceneArt(image,pixelArt.introWidths[name])
+     resolve()
+   }
    image.src='intro/'+name+'.webp'
  })))
  const smooth=(min,max,v)=>{
@@ -37,6 +41,7 @@ function startIntro() {
    if(w===width&&h===height)return
    canvas.width=width=w
    canvas.height=height=h
+   paint.imageSmoothingEnabled=false
  }
  function sky(t,reveal){
    const h=height,w=width
@@ -63,16 +68,19 @@ function startIntro() {
    paint.beginPath()
    paint.arc(x,y,r,0,Math.PI*2)
    paint.clip()
-   if(images.moon.naturalWidth)paint.drawImage(images.moon,21,23,137,136,x-r,y-r,r*2,r*2)
+   if(images.moon.width){
+     const moon=images.moon,scale=moon.width/180
+     paint.drawImage(moon,21*scale,23*scale,137*scale,136*scale,x-r,y-r,r*2,r*2)
+   }
    paint.restore()
    paint.globalAlpha=1
    paint.globalCompositeOperation='screen'
-   if(images.horizon.naturalWidth)paint.drawImage(images.horizon,0,h*(.47-.47*reveal),w,h)
+   if(images.horizon.width)paint.drawImage(images.horizon,0,h*(.47-.47*reveal),w,h)
    paint.globalCompositeOperation='source-over'
  }
  function plane(time,start,duration,y,size){
    const f=(time-start)/duration
-   if(f<0||f>1||!images.jet.naturalWidth)return
+   if(f<0||f>1||!images.jet.width)return
    const w=width*size
    paint.save()
    paint.translate((f*1.36-.18)*width,(y-.16*f)*height)
@@ -157,7 +165,7 @@ function startIntro() {
      if(d<.27)lettering(14+d,d)
    }
    function panel(image,top,flip=false,crop=0){
-     if(!image.naturalWidth||top>=1||top<=-1)return
+     if(!image.width||top>=1||top<=-1)return
      paint.save()
      if(flip){paint.translate(width,0);paint.scale(-1,1)}
      paint.drawImage(image,0,crop*image.height,image.width,(1-crop)*image.height,0,Math.floor(top*height),width,height+1)
@@ -247,7 +255,6 @@ function startIntro() {
      windowScene(paint,images.window,width,height,time,smooth)
      if(time>=5.08){finish();return}
    }
-   canvas.present()
    frameId=requestAnimationFrame(render)
  }
  frameId=requestAnimationFrame(render)

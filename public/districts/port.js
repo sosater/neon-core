@@ -9,8 +9,8 @@ function fillPort(){
 }
 function drawPortLift(){
  if(street.naturalWidth){
-   const sx=street.width/680,sy=street.height/360
-   g.drawImage(street,49*sx,28*sy,74*sx,92*sy,lift.x-37,lift.y-115,74,92)
+   const art=districtArt(),sx=art.width/680,sy=art.height/360
+   g.drawImage(art,49*sx,28*sy,74*sx,92*sy,lift.x-37,lift.y-115,74,92)
  }
  drawLandingDisplay(lift.x,lift.y-101,2)
  glow(lift.x,lift.y-12,22,cyan)
@@ -63,7 +63,7 @@ function paintQuay(){
    box(x+3,180,2,1,'#37283c')
  }
  for(let i=0;i<walls.length;i++){
-   const [x,y,w,h]=walls[i],tint=i%2?pixelArt.rimLeft:pixelArt.rimRight
+   const [x,y,w,h]=walls[i],tint=i%2?pixelArt.rose:pixelArt.ice
    const base=i%2?'#49213f':'#1c3751',edge=i%2?'#973963':'#326481'
    const front=y+h-14
    box(x+2,y+6,w+3,h+2,'#04071aca')
@@ -106,7 +106,7 @@ function drawPort(t,target,trip){
  g.drawImage(quay??=paintQuay(),0,0,680,360)
  for(let i=0;i<walls.length;i++){
    const [x,y,w,h]=walls[i]
-   wetNeon(x+w/2,y+h+1,w*.78,30,i%2?pixelArt.rimLeft:pixelArt.rimRight,t)
+   wetNeon(x+w/2,y+h+1,w*.78,30,i%2?pixelArt.rose:pixelArt.ice,t)
  }
  for(let i=0;i<160;i++)rect(i*113%680,(t*.17+i*67)%360,.5,4,'#91bcff55')
  drawPortLift()

@@ -100,7 +100,7 @@ function advanceLift(t){
 // A view into the car, with the original painted door leaves sliding over it.
 function drawLiftDoor(brush,ride,t){
  const {home,open,depth,approach,arriving}=ride
- const source=home?flat:street
+ const raw=home?flat:street,source=home?roomArt(raw):districtArt()
  const x=home?1384:lift.x-20,y=home?609:lift.y-91
  const w=home?180:39,h=home?234:63
  const sx=source.width/(home?1671:680),sy=source.height/(home?941:360)
@@ -114,8 +114,8 @@ function drawLiftDoor(brush,ride,t){
  if(open>0){
    brush.fillStyle='#080916';brush.fillRect(x,y,w,h)
    if(cabin.naturalWidth){
-     const width=cabin.height*w/h
-     brush.drawImage(cabin,(cabin.width-width)/2,0,width,cabin.height,x,y,w,h)
+     const art=cabinArt(),width=art.height*w/h
+     brush.drawImage(art,(art.width-width)/2,0,width,art.height,x,y,w,h)
    }
    const spill=brush.createRadialGradient(seam,y+h,0,seam,y+h,w*.63)
    spill.addColorStop(0,'rgba(97,211,255,'+.32*open+')');spill.addColorStop(1,'#62d5ff00')
@@ -124,7 +124,7 @@ function drawLiftDoor(brush,ride,t){
  // The passenger stands in front of the leaves until fully inside the car.
  function drawLeaves(){
    const part=w*.5*(1-open)
-   if(part>.01&&source.naturalWidth){
+   if(part>.01&&raw.naturalWidth){
      const left=home?x:66,top=home?y:52
      brush.drawImage(source,(left+w*.5-part)*sx,top*sy,part*sx,h*sy,x,y,part,h)
      brush.drawImage(source,(left+w*.5)*sx,top*sy,part*sx,h*sy,x+w-part,y,part,h)
@@ -141,7 +141,7 @@ function drawLiftDoor(brush,ride,t){
    brush.beginPath();brush.rect(x,y,w,h);brush.clip()
  }
  drawLit(brush,at,foot,high,home?'home':'street',layer=>
-   drawWalker(layer,data.hero,at,foot,high,face,distance,walking,t,false,{runBlend:0}))
+   drawCel(layer,data.hero,at,foot,high,face,distance,walking,t,false,{runBlend:0}))
  brush.restore()
  if(depth===1)drawLeaves()
 }
@@ -154,7 +154,7 @@ function drawCabin(time,ride,t){
  const k=smoothStep(0,2.24,time)
  const speed=ride.reduced?0:Math.sin(Math.PI*k)
  g.fillStyle='#070817';g.fillRect(0,0,670,305)
- if(cabin.naturalWidth)g.drawImage(cabin,0,0,670,305)
+ if(cabin.naturalWidth)g.drawImage(cabinArt(),0,0,670,305)
  // Light from the shaft sweeps across the grilles, then grazes the floor.
  g.globalCompositeOperation='lighter'
  for(const side of [0,1]){
@@ -171,7 +171,7 @@ function drawCabin(time,ride,t){
  g.globalAlpha=1;g.globalCompositeOperation='source-over'
  drawPanel(ride,time)
  const foot=266+speed*.7*Math.sin(time*34)
- drawLit(g,335,foot,movement.cabinHeight,'cabin',layer=>drawWalker(layer,data.hero,335,foot,movement.cabinHeight,1,0,false,t))
+ drawLit(g,335,foot,movement.cabinHeight,'cabin',layer=>drawCel(layer,data.hero,335,foot,movement.cabinHeight,1,0,false,t))
  g.restore()
 }
 function drawLandingDisplay(x,y,floor){

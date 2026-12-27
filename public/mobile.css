@@ -5,7 +5,6 @@ body>canvas,main,aside,#room{width:var(--w);height:var(--h);bottom:auto;right:au
 body>canvas,#room canvas,#intro canvas{
  image-rendering:-webkit-optimize-contrast;
  image-rendering:pixelated;
- filter:saturate(1.19) contrast(1.055)
 }
 #pad,#fire,#use{position:fixed;bottom:max(15%,env(safe-area-inset-bottom));bottom:calc(var(--h)*.16);margin:0;background:#11182aa8;border:2px solid #c9e6ff77;color:white;border-radius:50%;width:clamp(72px,23dvh,145px);height:clamp(72px,23dvh,145px);display:grid;place-items:center;padding:0;z-index:3}
 #pad{left:max(5%,env(safe-area-inset-left));opacity:.8}

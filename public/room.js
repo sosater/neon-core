@@ -2,8 +2,8 @@ const room=document.createElement('div')
 room.id='room'
 room.innerHTML='<canvas width="1671" height="941"></canvas><div id="overlay"><span></span><button>Снаряжение</button></div><button id="use" hidden></button><output></output>'
 document.body.append(room)
-const view=pixelStage(room.querySelector('canvas')),ctx=view.getContext('2d')
-const [flat,middle,full,...people]=['art0','base1','base2',...heroes.map(hero=>hero.atlas)].map(n=>{
+const view=room.querySelector('canvas'),ctx=view.getContext('2d')
+const [flat,middle,full]=['art0','base1','base2'].map(n=>{
  const img=new Image();img.src=n+'.webp';return img
 })
 data.rooms??=[0,0,0]
@@ -105,18 +105,63 @@ function advanceActivity(dt,input){
  }
 }
 let roomReveal=0
+// Window signs, terminal and the cat use the same three-unit grid as the
+// floor and furniture. The hand in restPose lands over the cat's forehead.
+function roomDetails(t){
+ const beat=Math.floor(t/110)
+ const tile=(x,y,w,h,col)=>{
+   ctx.fillStyle=col
+   ctx.fillRect(x*3,y*3,w*3,h*3)
+ }
+ for(let i=0;i<32;i++){
+   const x=127+i*79%296,y=20+i*41%46
+   if((i*7+Math.floor(beat/8))%13<3)tile(x,y,2,1,i%3?'#ff4cbeaa':'#72faffbb')
+ }
+ for(let i=0;i<4;i++){
+   const y=83+i*2
+   tile(369,y,3+i%2,1,'#36e8f4')
+   tile(373,y+1,2+(beat+i)%5,1,'#168aa8')
+ }
+ if(beat%8<4)tile(371,91,2,1,'#ceffff')
+ // Ear flicks, breathing and eyes opening under the hand.
+ const pet=activity?.pet&&activity.pose>650
+ const breathe=beat%32<13?1:0
+ const twitch=beat%44<2||pet&&beat%8<2?1:0
+ tile(219,173,20,7,'#160e23')
+ tile(221,170-breathe,12,10,'#311625')
+ tile(222,169-breathe,9,1,'#6e3432')
+ tile(222,170-breathe,10,7,'#ac4c29')
+ tile(221,172-breathe,2,4,'#753334')
+ tile(224,171-breathe,1,3,'#56202a')
+ tile(227,170-breathe,1,3,'#56202a')
+ tile(220,176,3,3,'#57252b');tile(222,178,7,2,'#9b462c')
+ tile(227,178,2,2,'#ffb57d')
+ tile(231,173,9,7,'#bb5735')
+ for(const x of [231,238]){
+   tile(x,171+twitch,2,3,'#df8055')
+   tile(x,170+twitch,1,2,'#ffc397')
+   tile(x+1,176,2,1,pet?'#ffe075':'#271223')
+ }
+ tile(234,177,4,3,'#f3bf97');tile(235,177,2,1,'#40213a')
+ tile(232,180,6,1,'#562739')
+}
 function paintRoom(t,trip){
  const w=Math.min(2100,Math.round(941*W/H))
  if(view.width!==w)view.width=w
  const zoom=1.28+(trip?.focus||0)*1.13+1.24*roomReveal
  const x=trip?player.x+(1474-player.x)*trip.focus:player.x
  const y=trip?player.y-72+(717-player.y+72)*trip.focus:player.y-72-138*roomReveal
+ ctx.imageSmoothingEnabled=false
  ctx.setTransform(zoom,0,0,zoom,-clamp(x*zoom-w/2,0,1671*zoom-w),-clamp(y*zoom-470,0,941*zoom-941))
- ctx.drawImage(flat,0,0,1671,941)
+ ctx.drawImage(roomArt(flat),0,0,1671,941)
  ;[[22,525,546,360],[1330,100,310,396],[33,99,291,403]].forEach(([x,y,w,h],i)=>{
  const art=[null,middle,full][data.rooms[i]]
- if(art?.naturalWidth)ctx.drawImage(art,x,y,w,h,x,y,w,h)
+ if(art?.naturalWidth){
+   const layer=roomArt(art),sx=layer.width/1671,sy=layer.height/941
+   ctx.drawImage(layer,x*sx,y*sy,w*sx,h*sy,x,y,w,h)
+ }
  })
+ roomDetails(t)
  // Group rain into short stepped highlights on the near side of the glass.
  for(let i=0;i<100;i++){
    const x=350+i*97%930,y=48+(i*53+t*(.12+.05*(i%4)))%152
@@ -189,13 +234,12 @@ function renderRoom(t){
        brush.rotate(bed===1?1.52*smoothStep(1150,1440,pose):.09*settle)
        brush.translate(-616,-308)
      }
-     homePose(brush,data.hero,pet,pose,t,bed,activity.release)
+     homeCel(brush,data.hero,pet,pose,t,bed,activity.release)
    })
  }else{
    drawLit(ctx,player.x,player.y,movement.roomHeight,'home',brush=>
-     drawWalker(brush,data.hero,player.x,player.y,movement.roomHeight,face,stride,moving>.04,t,false,player))
+     drawCel(brush,data.hero,player.x,player.y,movement.roomHeight,face,stride,moving>.04,t,false,player))
  }
- view.present()
  const out=room.querySelector('output')
  use.hidden=activity?activity.waking:!focus
  if(activity)use.textContent=activity.pose<500?'Отмена':activity.pet?'Встать':'Проснуться'

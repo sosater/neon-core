@@ -13,28 +13,55 @@ function wetNeon(x,y,width,length,color,t){
  g.restore()
 }
 
-// Draw into the existing high-resolution coordinate system, then sample once
-// into the visible grid. CSS enlarges that grid with hard edges, including on iOS.
-function pixelStage(display){
- const stage=document.createElement('canvas')
- stage.width=display.width
- stage.height=display.height
- const out=display.getContext('2d')
- stage.present=()=>{
-   if(!stage.width||!stage.height)return
-   const ratio=stage.width/stage.height
-   const h=Math.min(pixelArt.rows,stage.height)
-   const w=Math.max(1,Math.round(h*ratio))
-   if(display.width!==w||display.height!==h){
-     display.width=w
-     display.height=h
+// Bind colours to the world artwork once. The camera, HUD and actors never go
+// through a full-screen scaling or readback pass. The canvas keeps native resolution.
+const sceneArt=(()=>{
+ const cache=new WeakMap()
+ const lut=new Int32Array(32768).fill(-1)
+ function match(r,g,b){
+   const key=(r>>3)<<10|(g>>3)<<5|b>>3
+   if(lut[key]>=0)return lut[key]
+   r=(r&248)+4;g=(g&248)+4;b=(b&248)+4
+   let best=Infinity,choice=0
+   for(const color of nightPalette){
+     const u=r-(color>>16),v=g-(color>>8&255),w=b-(color&255)
+     const distance=3*u*u+4*v*v+2*w*w
+     if(distance<best){best=distance;choice=color}
    }
-   // Filter thin rain, weapon edges and rotating limbs before reducing them.
-   // Copy transparent pixels too, for the window wipe over the apartment.
-   out.globalCompositeOperation='copy'
-   out.imageSmoothingEnabled=true
-   out.imageSmoothingQuality='medium'
-   out.drawImage(stage,0,0,w,h)
+   return lut[key]=choice
  }
- return stage
+ return function sceneArt(image,width){
+   if(!image.naturalWidth)return image
+   if(cache.has(image))return cache.get(image)
+   const tile=document.createElement('canvas')
+   const w=tile.width=Math.min(image.naturalWidth,width)
+   const h=tile.height=Math.max(1,Math.round(image.naturalHeight*w/image.naturalWidth))
+   const painter=tile.getContext('2d')
+   painter.drawImage(image,0,0,w,h)
+   try{
+     const frame=painter.getImageData(0,0,w,h),pixels=frame.data
+     for(let i=0;i<pixels.length;i+=4){
+       if(!pixels[i+3])continue
+       const rgb=match(pixels[i],pixels[i+1],pixels[i+2])
+       pixels[i]=rgb>>16;pixels[i+1]=rgb>>8&255;pixels[i+2]=rgb&255
+     }
+     painter.putImageData(frame,0,0)
+   }catch(error){
+     // Browsers can deny reads for file:// assets. Retain the original art.
+     if(error.name!=='SecurityError')throw error
+     cache.set(image,image)
+     return image
+   }
+   cache.set(image,tile)
+   return tile
+ }
+})()
+function roomArt(image){
+ return sceneArt(image,Math.round(1671/pixelArt.roomGrid))
+}
+function districtArt(){
+ return sceneArt(street,pixelArt.streetWidth)
+}
+function cabinArt(){
+ return sceneArt(cabin,pixelArt.cabinWidth)
 }

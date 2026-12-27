@@ -1,7 +1,7 @@
 // The window art is framed at 1440 × 655. Local joints below are measured
 // from the near pane (625,60), independently of the phone's aspect ratio.
 function windowScene(c,art,w,h,time,ease){
- if(!art.naturalWidth)return
+ if(!art.width)return
  const rise=ease(.18,1.04,time),release=ease(1.86,2.77,time)
  const drag=ease(.98,1.66,time)-ease(1.86,2.42,time)
  const breath=ease(.84,1.8,time)-ease(2.06,3.55,time)
@@ -16,7 +16,7 @@ function windowScene(c,art,w,h,time,ease){
  c.scale(scale,scale)
  c.translate(625-centerX,60-centerY)
  c.imageSmoothingEnabled=false
- c.drawImage(art,-625,-60)
+ c.drawImage(art,-625,-60,1440,655)
  function path(points){
    c.beginPath()
    for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
@@ -26,13 +26,14 @@ function windowScene(c,art,w,h,time,ease){
    path(points);c.fillStyle=color;c.fill()
  }
  function layer(mask){
-   c.save();path(mask);c.clip();c.drawImage(art,-625,-60);c.restore()
+   c.save();path(mask);c.clip();c.drawImage(art,-625,-60,1440,655);c.restore()
  }
  // Rebuild occluded wall and collar behind the moving head and forearm.
  c.save()
  path([30,13,158,13,166,135,138,143,109,166,79,163,75,179,54,205,51,255,31,252])
  c.clip()
- c.drawImage(art,806,73,71,186,29,13,138,190)
+ const sx=art.width/1440,sy=art.height/655
+ c.drawImage(art,806*sx,73*sy,71*sx,186*sy,29,13,138,190)
  c.fillStyle='#0c1123';c.fillRect(29,200,30,57)
  c.restore()
  polygon([73,176,77,157,107,149,136,146,132,174,119,189,102,182],'#100b20')

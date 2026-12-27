@@ -173,22 +173,10 @@ function drawCombat(t,target,trip){
    const x=o.x,y=o.y+10
    let effects
    drawLit(g,x,y,size*actorScale,'street',brush=>{
-     brush.save()
-     brush.translate(x,y)
-     brush.scale(actorScale,actorScale)
-     brush.translate(-x,-y)
-     if(hero){
-       const hip=drawWalker(brush,data.hero,x,y,size,face,o.walked/actorScale,o.moving,t,true,o)
-       if(hip)effects=drawGun(brush,o,combatTime*1000,hip,actorScale)
-     }else effects=drawSquad(o,brush)
-     brush.restore()
+     effects=drawCel(brush,hero?data.hero:enemyCast(o.role),x,y,size*actorScale,
+       face,o.walked,o.moving,t,true,o)
    })
    effects?.(g)
-   // The effects renderer and collisions use world coordinates.
-   if(o.age===0&&o.muzzle?.when===combatTime){
-     o.muzzle.x=x+(o.muzzle.x-x)*actorScale
-     o.muzzle.y=y+(o.muzzle.y-y)*actorScale
-   }
    const bar=y-size*actorScale-4
    if(!hero){
      rect(x-9,bar,18,2,ink)
