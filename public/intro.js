@@ -12,13 +12,15 @@ function startIntro() {
    if(button?.getAttribute('aria-pressed')==='false')button.click()
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- const images={}
+ // Empty entries are safe to skip when the network fails. Freeze the set
+ // before the flyover so late responses cannot pop into a running shot.
+ const images=Object.fromEntries(Object.keys(pixelArt.introWidths).map(name=>[name,{width:0}]))
+ let width,height,begin=0,departure=null,roomStarted=false,loaded=false
  const ready=Promise.all(['horizon','moon','jet','roof','facade','window'].map(name=>new Promise(resolve=>{
    const image=new Image()
-   images[name]=image
-   image.onerror=resolve
+   image.onerror=()=>resolve()
    image.onload=()=>{
-     images[name]=sceneArt(image,pixelArt.introWidths[name])
+     if(departure===null&&!roomStarted)images[name]=sceneArt(image,pixelArt.introWidths[name],name==='jet'||name==='horizon')
      resolve()
    }
    image.src='intro/'+name+'.webp'
@@ -27,14 +29,13 @@ function startIntro() {
    const f=clamp((v-min)/(max-min),0,1)
    return f*f*(3-2*f)
  }
- let width,height,begin=0,departure=null,roomStarted=false,loaded=false
- let frameId, titleShown=false
+ let frameId, titleShown=false, skylineAt=null,moonAt=null,cityAt=null,cityAlpha=0
  room.inert=true
  menu.inert=true
  runButton.hidden=true
- ready.then(()=>{loaded=true})
+ ready.then(()=>{loaded=true;clearTimeout(loadDeadline)})
  // Keep the intro responsive if an image request stalls.
- const loadDeadline=setTimeout(()=>{loaded=true},3500)
+ const loadDeadline=setTimeout(()=>{loaded=true},10000)
  function resize(){
    const w=Math.min(screen.clientWidth,1280)
    const h=Math.round(w*screen.clientHeight/Math.max(1,screen.clientWidth))
@@ -58,7 +59,8 @@ function startIntro() {
      paint.fillRect(Math.round(x),Math.round(y),i%11?1:2,1)
    }
    paint.save()
-   paint.globalAlpha=smooth(2,4.8,t)
+   if(images.moon.width&&moonAt===null)moonAt=reduced?2:Math.max(2,t)
+   paint.globalAlpha=moonAt===null?0:smooth(moonAt,moonAt+2.8,t)
    const x=w*.66,y=h*(.42-.24*reveal),r=h*.086
    const halo=paint.createRadialGradient(x,y,r*.8,x,y,r*2.8)
    halo.addColorStop(0,'#8cafef77')
@@ -74,15 +76,21 @@ function startIntro() {
    }
    paint.restore()
    paint.globalAlpha=1
-   paint.globalCompositeOperation='screen'
-   if(images.horizon.width)paint.drawImage(images.horizon,0,h*(.47-.47*reveal),w,h)
-   paint.globalCompositeOperation='source-over'
+   if(images.horizon.width&&reveal>0){
+     paint.save()
+     paint.globalCompositeOperation='screen'
+     paint.globalAlpha=cityAlpha
+     paint.drawImage(images.horizon,0,Math.round(h*.58*(1-reveal)),w,h)
+     paint.restore()
+   }
  }
  function plane(time,start,duration,y,size){
    const f=(time-start)/duration
    if(f<0||f>1||!images.jet.width)return
    const w=width*size
+   const edge=smooth(0,.08,f)*(1-smooth(.92,1,f))
    paint.save()
+   paint.globalAlpha=edge
    paint.translate((f*1.36-.18)*width,(y-.16*f)*height)
    paint.rotate(.12)
    paint.globalCompositeOperation='screen'
@@ -154,6 +162,7 @@ function startIntro() {
  }
  // Continuous camera coordinate measured in viewport heights.
  const streak=document.createElement('canvas')
+ const blur=streak.getContext('2d')
  function fallScene(d){
    const pos=.27*d+1.22*d*d+.33*d**4
    const stop=.27*2.45+1.22*2.45**2+.33*2.45**4
@@ -171,20 +180,26 @@ function startIntro() {
      paint.drawImage(image,0,crop*image.height,image.width,(1-crop)*image.height,0,Math.floor(top*height),width,height+1)
      paint.restore()
    }
-   panel(images.roof,1-pos)
+   // Missing panels reuse a neighbouring full image instead of exposing the clear colour.
+   const wall=images.facade.width?images.facade:images.roof.width?images.roof:images.window
+   panel(images.roof.width?images.roof:wall,1-pos)
    for(let i=Math.max(2,Math.floor(pos));i<=Math.ceil(pos);i++){
-     panel(images.facade,i-pos,i%2===1,(i%3)*.08)
+     panel(wall,i-pos,i%2===1,(i%3)*.08)
    }
    panel(images.window,stop-pos)
    if(pos>1){
-     // Downsample vertically only, then reconstruct the elongated highlights.
-     streak.width=Math.min(width,800)
-     streak.height=Math.round(height/(1+pos*pos*.13))
-     streak.getContext('2d').drawImage(canvas,0,0,streak.width,streak.height)
-     paint.drawImage(streak,0,0,width,height)
+     // A short vertical trail retains the facade detail. Reuse a fixed surface,
+     // never resize a live backing store to a handful of scanlines mid-dive.
+     const sw=Math.min(width,720),sh=Math.round(sw*height/width)
+     if(streak.width!==sw||streak.height!==sh){streak.width=sw;streak.height=sh}
+     blur.drawImage(canvas,0,0,sw,sh)
+     const spread=height*.075*smooth(1,8,pos)*(1-smooth(stop-1,stop,pos))
+     paint.save()
+     paint.globalAlpha=.22
+     for(const k of [-1,1,-.5,.5])paint.drawImage(streak,0,Math.round(k*spread),width,height)
+     paint.restore()
    }
  }
- let cigarette=false
  function enterRoom(){
    if(roomStarted)return
    roomStarted=true
@@ -193,7 +208,18 @@ function startIntro() {
    home()
    runButton.hidden=true
  }
+ let hiddenAt=null
+ function pauseClock(){
+   if(document.hidden){hiddenAt=performance.now();return}
+   if(hiddenAt===null)return
+   const gap=performance.now()-hiddenAt
+   if(begin)begin+=gap
+   if(departure!==null)departure+=gap
+   hiddenAt=null
+ }
+ document.addEventListener('visibilitychange',pauseClock)
  function finish(){
+   document.removeEventListener('visibilitychange',pauseClock)
    cancelAnimationFrame(frameId)
    clearTimeout(loadDeadline)
    enterRoom()
@@ -208,22 +234,32 @@ function startIntro() {
  document.documentElement.classList.add('intro-active')
  function depart(){
    if(!titleShown||departure!==null)return
-   if(reduced){finish();return}
+   if(reduced||![images.roof,images.facade,images.window].some(img=>img.width)){
+     finish();return
+   }
    departure=performance.now()
    proceed.hidden=true
  }
  proceed.addEventListener('click',depart)
  screen.addEventListener('click',depart)
  function render(now){
-   if(!begin&&loaded)begin=now
+   if(!begin)begin=now
    const t=begin?(now-begin)/1000:0
    resize()
    paint.fillStyle='#020309'
    paint.fillRect(0,0,width,height)
    const elapsed=departure===null?-1:Math.max(0,now-departure)/1000
-   audioButton.hidden=!globalThis.sfx||globalThis.sfx.intro(reduced?14:t,elapsed)||elapsed>=0
+   if(skylineAt===null&&(images.horizon.width||loaded))skylineAt=Math.max(6.7,t)
+   // Keep the logo burst and its cue together if the skyline was late.
+   const titleTime=reduced?14:skylineAt===null?0:t-skylineAt+6.7
+   audioButton.hidden=!globalThis.sfx||globalThis.sfx.intro(reduced?14:t,elapsed,titleTime)||elapsed>=0
    if(elapsed<0){
-     sky(reduced?14:t,reduced?1:smooth(7.85,11.95,t))
+     const reveal=skylineAt===null?0:reduced?1:smooth(skylineAt,skylineAt+5.1,t)
+     // After the timeout the sky keeps moving. Fade a late city in place
+     // without restarting the camera or cutting into the dive.
+     if(cityAt===null&&images.horizon.width)cityAt=t
+     if(cityAt!==null)cityAlpha=reduced?1:smooth(0,.68,reveal)*smooth(cityAt,cityAt+1.6,t)
+     sky(reduced?14:t,reveal)
      if(!reduced){
        plane(t,4.55,4,.69,.235)
        plane(t,4.3,5.8,.35,.049)
@@ -231,9 +267,9 @@ function startIntro() {
        paint.fillStyle='rgba(2,3,9,'+(1-smooth(0,1.1,t))+')'
        paint.fillRect(0,0,width,height)
      }
-     if(loaded&&(reduced||t>=11.8)){
-       lettering(reduced?14:t)
-       if(reduced||t>=12.45){
+     if(loaded&&reveal===1&&titleTime>=11.8){
+       lettering(titleTime)
+       if(titleTime>=12.45){
          titleShown=true
          proceed.hidden=false
          proceed.style.opacity=reduced?1:.86+.14*Math.sin(t*3)
@@ -243,17 +279,17 @@ function startIntro() {
      fallScene(elapsed)
    }else{
      const time=elapsed-2.45
-     if(time>=.96&&!cigarette){
-       cigarette=true
-       globalThis.sfx?.drag?.()
+     const art=images.window.width?images.window:images.facade.width?images.facade:images.roof
+     if(time<4.1){
+       windowScene(paint,art,width,height,time,smooth)
+       paint.fillStyle='rgba(2,3,9,'+smooth(3.36,4.1,time)+')'
+       paint.fillRect(0,0,width,height)
      }
-     if(time>=3.29){
-       enterRoom()
-       roomReveal=1-smooth(3.62,5.08,time)
-       screen.style.background='transparent'
-     }
-     windowScene(paint,images.window,width,height,time,smooth)
-     if(time>=5.08){finish();return}
+     // Warm the apartment behind the opaque window. Input stays locked
+     // through both halves of the fade, even if a frame was dropped.
+     if(time>=3.36)enterRoom()
+     if(time>=4.1)screen.style.opacity=1-smooth(4.1,4.92,time)
+     if(time>=4.92){finish();return}
    }
    frameId=requestAnimationFrame(render)
  }

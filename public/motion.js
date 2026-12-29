@@ -27,8 +27,8 @@ function actorPose(id,face,distance,moving,time,run,armed,o){
  const sprint=moving?run||0:0
  const dip=moving?steps.down[n%6]*m.spring*.55:0
  const sway=face<2&&moving?Math.round(steps.swing[n]*.12):0
- const hip=[sway,Math.round(-25+dip+sprint*2)]
- const tilt=moving?side*(1+sprint*m.lean):0
+ const hip=[sway,Math.round(-25+dip+sprint*2+aim*(moving?0:1))]
+ const tilt=moving?side*(1+sprint*m.lean):face>=2?(id===0?2:1):0
  const lean=m.gait==='prowl'?2:m.gait==='heavy'?1:0
  const chest=[Math.round(tilt+(face>=2?lean+aim*1.5:0)-sway),Math.round(hip[1]+idle-14+lean*.5+sprint*1.5+dip*.35)]
  const head=addPt(chest,(face>=2?1:0)+Math.round(tilt*.3),-7)
@@ -38,7 +38,7 @@ function actorPose(id,face,distance,moving,time,run,armed,o){
    const j=(n+i*6)%12,sign=i?1:-1
    const x=moving?mixCel(steps[m.gait][j],steps.sprint[j]*1.3,sprint)*m.reach/10:0
    const up=moving?mixCel(steps.lift[j],steps.flight[j],sprint):0
-   const stance=face<2?4:moving?1:4+lean
+   const stance=moving?(face<2?4:1):face<2?(id===1?6:4):6+lean+aim*2
    const root=addPt(hip,sign*(face<2?3:2),0)
    const ankle=[Math.round(sign*stance+x*side),Math.round(-3-up*(1-Math.abs(depth)*.44)+depth*x*.14)]
    const dx=ankle[0]-root[0],dy=ankle[1]-root[1]
@@ -46,7 +46,7 @@ function actorPose(id,face,distance,moving,time,run,armed,o){
    const bend=Math.sqrt(Math.max(1,11.5**2-span**2/4))
    const knee=addPt(lerpPt(root,ankle,.5),side*bend*dy/span+sign*(face<2?1:0),-side*bend*dx/span)
    legs.push({root,knee,ankle,lift:up>5?1:0})
-   const shoulder=addPt(chest,face<2?sign*m.shoulder:-sign*3,i)
+   const shoulder=addPt(chest,face<2?sign*m.shoulder:-sign*(id===1?4:3),i)
    const swing=moving?steps.swing[j]*(.68+sprint*.58):0
    const elbow=addPt(shoulder,side*(swing*.68-sprint*3)+(face<2?sign:-1),7-sprint*2)
    const hand=addPt(shoulder,side*(swing+1+sprint*2),14-Math.abs(swing)*.33-sprint*(5+side*swing*.26)+depth*swing*.31)
@@ -105,7 +105,4 @@ function drawCel(c,id,x,y,size,face,distance,moving,t,armed=false,o={}){
  inkPose(pose,gun?.draw)
  spriteInk.stamp(c,x,y,size,pose.mirror)
  return gun?.effects
-}
-function enemyCast(role){
- return role.variant?5+role.variant:role.skin
 }

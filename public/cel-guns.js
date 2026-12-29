@@ -61,7 +61,13 @@ function aimCel(pose,o,x,y,size){
    if(gear==='grip')line(inkBlack,at(9,1),at(9,5),2)
    if(gear==='muzzle'||gear==='compensator')bar(length-3,length,0,4,slate)
    if(load>.3&&load<.69&&pistol)line(steel,at(0,3+mag),at(0,7+mag),2)
-   box('f1b85c',...at(5,-1))
+   bar(-.5,pistol?5:length-7,-2,.5,'b4b5cb')
+   if(!pistol){
+     for(let i=6;i<length-6;i+=2)line(inkBlack,at(i,-1.5),at(i+.5,0),.5)
+     bar(-7,-3,-1,1,'4c425e')
+     bar(length-4,length-2,-1,.5,'85a4ba')
+   }
+   box('f1b85c',...at(5,-1),1,.5)
    if(vertical>.8){
      line(steel,at(length-5,1),at(length-1,1))
      box(silver,tip[0]-2,tip[1]-1,4,2)

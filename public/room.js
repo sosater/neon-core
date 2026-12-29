@@ -104,7 +104,6 @@ function advanceActivity(dt,input){
    }
  }
 }
-let roomReveal=0
 // Window signs, terminal and the cat use the same three-unit grid as the
 // floor and furniture. The hand in restPose lands over the cat's forehead.
 function roomDetails(t){
@@ -148,9 +147,9 @@ function roomDetails(t){
 function paintRoom(t,trip){
  const w=Math.min(2100,Math.round(941*W/H))
  if(view.width!==w)view.width=w
- const zoom=1.28+(trip?.focus||0)*1.13+1.24*roomReveal
+ const zoom=1.28+(trip?.focus||0)*1.13
  const x=trip?player.x+(1474-player.x)*trip.focus:player.x
- const y=trip?player.y-72+(717-player.y+72)*trip.focus:player.y-72-138*roomReveal
+ const y=trip?player.y-72+(717-player.y+72)*trip.focus:player.y-72
  ctx.imageSmoothingEnabled=false
  ctx.setTransform(zoom,0,0,zoom,-clamp(x*zoom-w/2,0,1671*zoom-w),-clamp(y*zoom-470,0,941*zoom-941))
  ctx.drawImage(roomArt(flat),0,0,1671,941)

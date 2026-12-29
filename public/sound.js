@@ -8,9 +8,36 @@ globalThis.sfx=(()=>{
  let muted=false,ctx,bus,scene='',hornAt=0
  try{muted=localStorage.neonMuted==='1'}catch{}
  const buffers=new Map(),loops=new Map(),steps=new WeakMap()
- const ambientAndEffects='lift-call lift-door lift-ride sky jet glitch dive landing pc lamp purr step1 step2 step3 step4 run1 run2 run3 rain traffic horn drag switch alley nightglass undertow'.split(' ')
- const names=[...new Set([...ambientAndEffects,...weaponCatalog.flatMap(w=>[w.sound,w.reloadSound])])]
- const files=names.map(n=>fetch('audio/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))
+ // Queue the short time-critical cues before ambience and the district score.
+ // Two fetch lanes and one decode lane prevent a burst of simultaneous MP3 jobs
+ // at the first touch. Decoding can run while Safari waits for a gesture.
+ const opening='sky glitch jet dive landing drag nightglass rain alley traffic'.split(' ')
+ const gameplay='step1 step2 step3 step4 run1 run2 run3 switch pc lamp purr lift-call lift-door lift-ride undertow horn'.split(' ')
+ const pending=[...new Set([...opening,...gameplay,...weaponCatalog.flatMap(w=>[w.sound,w.reloadSound])])]
+ let decoding=Promise.resolve()
+ async function loadLane(){
+   while(pending.length){
+     const name=pending.shift()
+     try{
+       const response=await fetch('audio/'+name+'.mp3',{priority:'low'})
+       if(!response.ok)continue
+       const bytes=await response.arrayBuffer()
+       decoding=decoding.then(async()=>{
+         const buffer=await ctx.decodeAudioData(bytes)
+         buffers.set(name,buffer)
+       }).catch(e=>console.warn(name,e))
+     }catch(e){console.warn(name,e)}
+   }
+ }
+ function prepare(){
+   if(ctx)return
+   try{ctx=new Context({latencyHint:'interactive'})}catch{return}
+   bus=ctx.createGain();bus.gain.value=muted?0:.78
+   const limiter=ctx.createDynamicsCompressor()
+   limiter.threshold.value=-9;limiter.ratio.value=5
+   bus.connect(limiter);limiter.connect(ctx.destination)
+   loadLane();loadLane()
+ }
  function label(){
    btn.textContent=muted?'× ♪':'♪'
    btn.setAttribute('aria-label',muted?'Включить звук':'Выключить звук')
@@ -18,20 +45,12 @@ globalThis.sfx=(()=>{
  }
  function unlock(){
    if(muted||document.hidden)return
-   if(!ctx){
-     ctx=new Context()
-     bus=ctx.createGain();bus.gain.value=.78
-     const limiter=ctx.createDynamicsCompressor()
-     limiter.threshold.value=-9;limiter.ratio.value=5
-     bus.connect(limiter);limiter.connect(ctx.destination)
-     files.forEach(async(file,i)=>{
-       const bytes=await file
-       if(bytes)try{buffers.set(names[i],await ctx.decodeAudioData(bytes))}catch(e){console.warn(names[i],e)}
-     })
-   }
-   if(ctx.state!=='running')ctx.resume().catch(()=>{})
+   prepare()
+   if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})
  }
  label()
+ // Let the visual requests enter the network queue first.
+ requestAnimationFrame(()=>{if(!muted&&!document.hidden)prepare()})
  btn.onclick=()=>{
    muted=!muted;label()
    try{localStorage.neonMuted=muted?'1':'0'}catch{}
@@ -40,9 +59,9 @@ globalThis.sfx=(()=>{
    else unlock()
  }
  for(const event of ['pointerdown','touchend','keydown','click'])addEventListener(event,unlock,true)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx?.suspend();else if(ctx)unlock()})
- function play(name,level,pan=0,rate=1,loop=false,offset=0){
-   if(muted||!buffers.has(name)||ctx.state!=='running')return
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx?.suspend();else unlock()})
+ function play(name,level,pan=0,rate=1,loop=false,offset=0,delay=0){
+   if(muted||!ctx||!buffers.has(name)||ctx.state!=='running')return
    const src=ctx.createBufferSource(),gain=ctx.createGain()
    src.buffer=buffers.get(name);src.loop=loop;src.playbackRate.value=rate
    gain.gain.value=level;src.connect(gain)
@@ -50,7 +69,7 @@ globalThis.sfx=(()=>{
      const stereo=ctx.createStereoPanner();stereo.pan.value=clamp(pan,-1,1)
      gain.connect(stereo);stereo.connect(bus)
    }else gain.connect(bus)
-   src.start(0,offset)
+   src.start(ctx.currentTime+delay,offset)
    return {src,gain}
  }
  function bed(name,volume){
@@ -61,7 +80,8 @@ globalThis.sfx=(()=>{
    }
    if(!node)return
    const gain=node.gain.gain
-   if(Math.abs(volume-node.level)<.002)return
+   if(volume&&Math.abs(volume-node.level)<.002)return
+   gain.cancelScheduledValues(ctx.currentTime)
    gain.setTargetAtTime(volume,ctx.currentTime,name==='purr'?.06:.16)
    node.level=volume
    if(!volume){node.src.stop(ctx.currentTime+.65);loops.delete(name)}
@@ -149,12 +169,12 @@ globalThis.sfx=(()=>{
  }
  let cinematic=true
  const cues=new Set()
- function intro(t,fall){
+ function intro(t,fall,titleTime=t){
    if(!ctx||muted||ctx.state!=='running')return false
    function cue(name,time,volume,key=name){
-     if(time<0||cues.has(key)||!buffers.has(name))return
+     if(time<-.09||cues.has(key)||!buffers.has(name))return
      cues.add(key)
-     if(time<buffers.get(name).duration)play(name,volume,0,1,false,time)
+     if(time<buffers.get(name).duration)play(name,volume,0,1,false,Math.max(0,time),Math.max(0,-time))
    }
    const stopped=fall>=2.45
    soundtrack('nightglass',stopped?.105:fall>=0?.07:.21)
@@ -164,11 +184,12 @@ globalThis.sfx=(()=>{
    bed('rain',stopped?.24:fall>=0?.12:.035)
    if(fall<0){
      cue('jet',t-4.55,.54)
-     cue('glitch',t-11.8,.35)
+     cue('glitch',titleTime-11.8,.35)
    }else{
      cue('glitch',fall,.32,'depart')
      cue('dive',fall,.72)
      cue('landing',fall-2.45,.7)
+     cue('drag',fall-3.41,.84)
    }
    return true
  }
@@ -187,8 +208,5 @@ globalThis.sfx=(()=>{
    }[cue]
    play(file,level,0,rate)
  }
- function drag(){
-   play('drag',.84)
- }
- return {update,foot,weapon,intro,endIntro,elevator,drag}
+ return {update,foot,weapon,intro,endIntro,elevator}
 })()

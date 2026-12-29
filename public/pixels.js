@@ -30,7 +30,7 @@ const sceneArt=(()=>{
    }
    return lut[key]=choice
  }
- return function sceneArt(image,width){
+ return function sceneArt(image,width,screenLayer=false){
    if(!image.naturalWidth)return image
    if(cache.has(image))return cache.get(image)
    const tile=document.createElement('canvas')
@@ -42,6 +42,12 @@ const sceneArt=(()=>{
      const frame=painter.getImageData(0,0,w,h),pixels=frame.data
      for(let i=0;i<pixels.length;i+=4){
        if(!pixels[i+3])continue
+       // Black must remain neutral in screen mode, even after palette mapping.
+       if(screenLayer){
+         const value=Math.max(pixels[i],pixels[i+1],pixels[i+2])
+         pixels[i+3]*=Math.min(1,Math.max(0,(value-5)/14))
+         if(!pixels[i+3])continue
+       }
        const rgb=match(pixels[i],pixels[i+1],pixels[i+2])
        pixels[i]=rgb>>16;pixels[i+1]=rgb>>8&255;pixels[i+2]=rgb&255
      }

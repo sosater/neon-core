@@ -6,7 +6,9 @@
 #intro-continue {
  position:absolute; bottom:max(6%,env(safe-area-inset-bottom)); left:50%;
  transform:translateX(-50%); width:max-content; max-width:94%; margin:0;
- padding:.68em 1em; background:#050615dc; border:1px solid #33586d;
+ padding:.68em 1em; background:transparent; border:0; box-shadow:none;
+ text-shadow:0 2px 1px #050617,0 0 7px #040319,0 0 14px #05071e;
+ -webkit-tap-highlight-color:transparent;
  font:bold clamp(12px,3.8dvh,23px) monospace; color:#fbfbff;
 }
 #intro-continue span {color:#68f6f7; margin-inline:.35em}

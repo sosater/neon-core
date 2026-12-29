@@ -7,10 +7,12 @@ function armActor(o,index){
 }
 function initFight(){
  combatTime=0;resetBattlefield();queuedFire=false
+ p.modelId=data.hero
  armActor(p,data.gun)
  const roster=nextSquad(zone)
  for(const o of foes){
    o.role=roster[o.i]
+   o.modelId=enemyCast(o.role)
    o.hp=o.maxHp=o.role.hp+30*zone
    armActor(o,o.role.gun)
    o.left=o.role.burst
@@ -173,9 +175,9 @@ function drawCombat(t,target,trip){
    const x=o.x,y=o.y+10
    let effects
    drawLit(g,x,y,size*actorScale,'street',brush=>{
-     effects=drawCel(brush,hero?data.hero:enemyCast(o.role),x,y,size*actorScale,
+     effects=drawCel(brush,o.modelId,x,y,size*actorScale,
        face,o.walked,o.moving,t,true,o)
-   })
+   },o)
    effects?.(g)
    const bar=y-size*actorScale-4
    if(!hero){

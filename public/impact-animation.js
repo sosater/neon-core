@@ -27,12 +27,12 @@ const fallTiles=new Map()
 function drawFallenSquad(o){
  const strip=fallStrips[o.death]
  const index=Math.min(strip.length-1,Math.floor((combatTime-o.hitTime)/fallInterval[o.death]))
- const id=enemyCast(o.role),key=id+':'+strip[index]
+ const id=o.modelId,key=id+':'+strip[index]
  if(!fallTiles.has(key)){
    const tile=document.createElement('canvas')
-   tile.width=128;tile.height=104
+   tile.width=spriteInk.width;tile.height=spriteInk.height
    inkPose(fallPose(id,fallCels[strip[index]]))
-   spriteInk.stamp(tile.getContext('2d'),64,70,pixelArt.figure)
+   spriteInk.upload(tile.getContext('2d'))
    fallTiles.set(key,tile)
  }
  const x=o.x,y=o.y+10,h=o.role.size*actorScale
@@ -41,6 +41,6 @@ function drawFallenSquad(o){
    brush.translate(x,y)
    const unit=h/pixelArt.figure
    brush.scale(Math.cos(o.a)<0?-unit:unit,unit)
-   brush.drawImage(fallTiles.get(key),-64,-70)
- })
+   brush.drawImage(fallTiles.get(key),-64,-70,128,104)
+ },o)
 }

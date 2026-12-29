@@ -13,12 +13,12 @@ function inspect(p,gun){
  let count=0
  for(let k=3;k<cells.length;k+=4){
    if(!cells[k])continue
-   const x=(k>>2)%128,y=(k>>2)>>7
+   const x=(k>>2)%api.spriteInk.width,y=Math.floor((k>>2)/api.spriteInk.width)
    assert.equal(cells[k],255)
-   assert(x>0&&x<127&&y>0&&y<103,'cel clipped')
+   assert(x>0&&x<api.spriteInk.width-1&&y>0&&y<api.spriteInk.height-1,'cel clipped')
    count++
  }
- assert(count>270,'missing body')
+ assert(count>1500,'missing body')
 }
 assert.equal(api.cast.length,12)
 const silhouettes=new Set()

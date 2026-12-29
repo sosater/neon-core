@@ -1,7 +1,7 @@
 // Native pixel units. IDs 0–2 are player classes, 3–5 veterans, 6–11 recruits.
 const pixelArt=Object.freeze({
  rose:'#ff3382',ice:'#39ebff', // district signs and reflections only
- figure:54, roomGrid:3, streetWidth:952, cabinWidth:384,
+ figure:54, detail:2, roomGrid:3, streetWidth:952, cabinWidth:384,
  introWidths:{horizon:640,moon:120,jet:144,roof:640,facade:640,window:576}
 })
 // Clothes and hair each use a shadow, a local colour and a lit plane.
@@ -9,13 +9,13 @@ const pixelArt=Object.freeze({
 const cast=[
  // cut, jacket, hair/helmet, trim, shoulder, gait, reach, lean, spring, idle ms
  ['hawk','4a1236 b22163 f63e83','72124a e1127e ff62aa','4cffe8',6,'glide',10,7,2,193],
- ['brute','391325 822346 c84152','232038 4a3953 94556a','f4aa53',9,'heavy',8,5,1,242],
+ ['brute','47142b 842449 c34160','232038 4a3953 94556a','f4aa53',9,'heavy',8,5,1,242],
  ['tuft','7d3817 e3871b ffce43','787596 cacedc fff3e1','ffe05e',6,'stride',11,6,2,215],
  ['mane','592127 c24e24 ff9933','93232c ed5027 ffba4c','ffdb56',7,'prowl',10,8,2,167],
  ['cap','131939 2d467c 577abb','111630 30385f 5571ac','52d9ff',7,'patrol',9,4,1,251],
  ['mask','15152d 363455 686983','171529 333653 666786','ff265a',9,'heavy',9,5,1,285],
  ['tail','62222c e24a21 ff922c','821b36 fe4526 ffc042','7effe2',6,'prowl',12,9,3,179],
- ['brute','521c18 ab3624 f58837','34132b 94232b f86327','ffe24a',8,'heavy',8,6,2,219],
+ ['tiger','521c18 ab3624 f58837','34132b 94232b f86327','ffe24a',8,'heavy',8,6,2,219],
  ['cap','122241 225490 499ee2','161830 244481 4278be','a2f5ff',6,'patrol',10,5,2,201],
  ['visor','172041 384978 647faa','101d35 304770 6f8ac3','1afaff',8,'stride',9,4,1,227],
  ['visor','101e2b 284358 508591','161834 293e56 587380','45ffd9',7,'glide',11,7,1,202],

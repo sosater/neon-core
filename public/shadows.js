@@ -6,7 +6,12 @@ const drawLit=(()=>{
    c.width=w;c.height=h
    return c.getContext('2d')
  }
- const large=buffer(768,672),small=buffer(432,368),mask=buffer(216,189)
+ const large=buffer(768,672),mask=buffer(216,189)
+ const layers=new WeakMap()
+ function combatLayer(owner){
+   if(!layers.has(owner))layers.set(owner,{actor:buffer(432,368),mask:buffer(216,189)})
+   return layers.get(owner)
+ }
  const gradient=mask.createLinearGradient(0,23,0,126)
  gradient.addColorStop(0,'#05061b40')
  gradient.addColorStop(.4,'#04041a99')
@@ -24,7 +29,7 @@ const drawLit=(()=>{
    }
    return [.55*Math.tanh(dx/sum),.23+.32*Math.tanh(dy/sum)]
  }
- return function drawLit(ctx,x,y,height,scene,draw){
+ return function drawLit(ctx,x,y,height,scene,draw,owner){
    const street=scene==='street'||scene==='fallen',cabin=scene==='cabin'
    const bed=scene==='bed1'||scene==='bed2'
    const resting=bed||scene==='sofa'||scene==='fallen'
@@ -37,7 +42,8 @@ const drawLit=(()=>{
         py < -margin || py > ctx.canvas.height+margin)return
    }
    // Street sprites need a smaller buffer, even with a fully raised rifle.
-   const actor=street?small:large
+   const layer=street?combatLayer(owner):null
+   const actor=layer?.actor||large,shadow=layer?.mask||mask
    const {width,height:rows}=actor.canvas
    // Snap only the framebuffer origin to avoid adding gait jitter.
    const scale=Math.min(zoom,(street?216:bed?310:340)/height)
@@ -51,12 +57,12 @@ const drawLit=(()=>{
    draw(actor)
    actor.restore()
    const l=left/scale-x,t=up/scale-y
-   mask.clearRect(0,0,216,189)
-   mask.drawImage(actor.canvas,0,0,216,189)
-   mask.globalCompositeOperation='source-in'
-   mask.fillStyle=resting?'#040312':gradient
-   mask.fillRect(0,0,216,189)
-   mask.globalCompositeOperation='source-over'
+   shadow.clearRect(0,0,216,189)
+   shadow.drawImage(actor.canvas,0,0,216,189)
+   shadow.globalCompositeOperation='source-in'
+   shadow.fillStyle=resting?'#040312':gradient
+   shadow.fillRect(0,0,216,189)
+   shadow.globalCompositeOperation='source-over'
    ctx.save()
    ctx.translate(x,y)
    ctx.imageSmoothingEnabled=false
@@ -65,7 +71,7 @@ const drawLit=(()=>{
      ctx.save()
      ctx.globalAlpha=alpha*opacity
      ctx.transform(1,0,-slant,-length,0,rise*height)
-     ctx.drawImage(mask.canvas,l,t,w,h)
+     ctx.drawImage(shadow.canvas,l,t,w,h)
      ctx.restore()
    }
    if(resting){

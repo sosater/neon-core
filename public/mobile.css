@@ -42,7 +42,7 @@ main{z-index:5;backdrop-filter:blur(3px)}
 #use.at-lift{right:25%}
 /* Hard pixel edges on the plates. Keep the original controls' touch areas. */
 section,#hud,#tip,#exit,#overlay>*,#sound,#reload,#use,output,
-#intro #intro-continue,#intro #intro-audio{
+#intro #intro-audio{
  border-color:#475182;
  box-shadow:inset 3px 0 #45e8ee,inset -3px 0 #b22b78,0 3px #050514;
  text-shadow:1px 2px #090518

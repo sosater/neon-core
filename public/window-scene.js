@@ -7,9 +7,8 @@ function windowScene(c,art,w,h,time,ease){
  const breath=ease(.84,1.8,time)-ease(2.06,3.55,time)
  const dip=4*breath
  const track=ease(0,3.85,time)
- const pan=ease(3.43,4.52,time)
- const scale=Math.max(w/1440,h/655)*(1+.59*track+pan*.32)
- const centerX=720+18*track+pan*415
+ const scale=Math.max(w/1440,h/655)*(1+.59*track)
+ const centerX=720+18*track
  const centerY=327-77*track
  c.save()
  c.translate(w/2,h/2)
@@ -110,16 +109,4 @@ function windowScene(c,art,w,h,time,ease){
    c.fillRect(Math.floor(x),Math.floor(y),2,3+i%13)
  }
  c.restore()
- // Cross the vertical mullion into a reverse view of the same window.
- if(pan>0){
-   const edge=w*(1.12-1.42*pan)
-   c.save()
-   c.clearRect(edge,0,w*1.5,h)
-   const frame=c.createLinearGradient(edge-w*.118,0,edge,0)
-   frame.addColorStop(0,'#1ce6ff00');frame.addColorStop(.17,'#26c6f099')
-   frame.addColorStop(.21,'#120e24');frame.addColorStop(.9,'#040418')
-   frame.addColorStop(.93,'#612775');frame.addColorStop(1,'#08081d')
-   c.fillStyle=frame;c.fillRect(edge-w*.118,0,w*.118+1,h)
-   c.restore()
- }
 }

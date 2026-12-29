@@ -20,3 +20,7 @@ function nextSquad(zone){
    return pairs[family][(visit+slot)%pairs[family].length]
  })
 }
+// Model IDs never depend on front-to-back draw order or a surviving slot.
+function enemyCast(role){
+ return role.variant?5+role.variant:role.skin
+}

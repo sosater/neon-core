@@ -17,7 +17,14 @@ for(const zone of [0,1]){
  const variants=new Set()
  for(let visit=0;visit<3;visit++){
   ctx.foes=Array.from({length:6},(_,i)=>({i,x:10,y:15,a:0,cd:0}))
+  ctx.data.hero=visit
   ctx.initFight()
+  assert.equal(ctx.p.modelId,visit)
+  for(const enemy of ctx.foes){
+   assert.equal(enemy.modelId,enemy.role.variant?5+enemy.role.variant:enemy.role.skin)
+   assert(enemy.modelId>=3&&enemy.modelId<12)
+  }
+  assert.equal(new Set(ctx.foes.map(o=>o.modelId)).size,6)
   const roster=ctx.foes.map(o=>o.role.variant||0)
   if(!visit){
    assert.deepEqual([...roster].sort(),[1,2,3,4,5,6])

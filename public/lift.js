@@ -54,7 +54,8 @@ function advanceLift(t){
  ride.previous=t
  const u=ride.elapsed+=dt
  while(ride.cue<liftSounds.length&&u>=liftSounds[ride.cue][0]){
-   globalThis.sfx?.elevator(liftSounds[ride.cue++][1])
+   const cue=liftSounds[ride.cue++][1]
+   globalThis.sfx?.elevator(cue)
  }
  const arriving=u>=5.16
  const inside=u>=2.6&&!arriving
@@ -141,7 +142,7 @@ function drawLiftDoor(brush,ride,t){
    brush.beginPath();brush.rect(x,y,w,h);brush.clip()
  }
  drawLit(brush,at,foot,high,home?'home':'street',layer=>
-   drawCel(layer,data.hero,at,foot,high,face,distance,walking,t,false,{runBlend:0}))
+   drawCel(layer,data.hero,at,foot,high,face,distance,walking,t,false,{runBlend:0}),from)
  brush.restore()
  if(depth===1)drawLeaves()
 }

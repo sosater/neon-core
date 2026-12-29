@@ -25,7 +25,7 @@
 | Попадание и смерть | `combat.js` — `advanceRound` → `ballistics.js` — `strike` → `fallEnemy`. Падение — `impact-animation.js`, `drawFallenSquad` |
 | Рендер боя | `combat.js` → `drawCombat` → `drawLit` (`shadows.js`) → `drawCel` (`motion.js`). Оружие — `aimCel` (`cel-guns.js`), трассеры — `drawBallistics` (`ballistics.js`) |
 | Звук | `sound.js` — `sfx.update` → `soundtrack`. События — `sfx.weapon`, `sfx.elevator`, `sfx.intro` |
-| Модели | `motion.js` — `enemyCast`, `actorPose`, `inkPose` → `cels.js` — `spriteInk`, `paintHead`, `paintBody`, `paintLeg`, `paintArm`. `cel-actions.js` — `restPose` и `fallPose`. `drawFallenSquad` кеширует кадры падения |
+| Модели | `squad.js` — `enemyCast` → `initFight` в `combat.js`. `motion.js` — `actorPose`, `inkPose` → `cels.js` — `spriteInk`, `paintHead`, `paintBody`, `paintLeg`, `paintArm`. `cel-actions.js` — `restPose` и `fallPose`. `drawFallenSquad` кеширует кадры падения |
 
 ## Настройки → потребители
 
