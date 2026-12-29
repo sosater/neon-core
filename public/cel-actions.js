@@ -54,8 +54,11 @@ function restPose(id,pet,u,t,release=0){
 function homeCel(c,id,pet,u,t,bed,release){
  const x=pet?788:612,y=pet?577:383
  const p=restPose(id,pet,Math.round(u/50)*50,t,release)
- inkPose(p)
- spriteInk.stamp(c,x,y,movement.roomHeight,pet)
+ if(actorSprites.ready)actorSprites.rest(c,id,x,y,movement.roomHeight,pet,p,Math.round(u/50),release)
+ else{
+  inkPose(p)
+  spriteInk.stamp(c,x,y,movement.roomHeight,pet)
+ }
  c.save()
  if(pet&&u>700){
    const f=(u-700)%800/800

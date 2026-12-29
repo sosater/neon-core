@@ -100,6 +100,7 @@ function inkPose(p,gun){
  if(p.turn)spriteInk.turn(hip,p.turn,lower)
 }
 function drawCel(c,id,x,y,size,face,distance,moving,t,armed=false,o={}){
+ if(actorSprites.ready)return actorSprites.draw(c,id,x,y,size,face,distance,moving,t,armed,o)
  const pose=actorPose(id,face,distance/size,moving,t,o.runBlend,armed,o)
  const gun=armed?aimCel(pose,o,x,y,size):null
  inkPose(pose,gun?.draw)

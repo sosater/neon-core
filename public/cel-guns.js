@@ -74,13 +74,16 @@ function aimCel(pose,o,x,y,size){
      box(inkBlack,tip[0]-1,tip[1],2,1)
    }
  }
+ return {draw,effects:weaponEffects(o,y,side,pump,pistol,mx,my,angle,world(at(2)),false)}
+}
+function weaponEffects(o,y,side,pump,pistol,mx,my,angle,port,painted){
  let fx=brassCases.get(o)
  if(!fx){fx={cases:[],age:Infinity};brassCases.set(o,fx)}
  if(o.age<fx.age)fx.ejected=false
  fx.age=o.age
- if(!fx.ejected&&o.age>=(pump?.2:.02)&&o.age<.5){
+ if(!painted&&!fx.ejected&&o.age>=(pump?.2:.02)&&o.age<.5){
    fx.ejected=true
-   const [u,v]=world(at(2))
+   const [u,v]=port
    fx.cases.push({u,v,t:combatTime,floor:y,dir:-side})
  }
  function effects(surface){
@@ -96,7 +99,7 @@ function aimCel(pose,o,x,y,size){
    if(o.age<.32){
      surface.translate(mx,my)
      surface.scale(side,1);surface.rotate(angle)
-     if(o.age<.055){
+     if(!painted&&o.age<.055){
        surface.globalAlpha=1-o.age*14
        surface.fillStyle='#ff7528';surface.fillRect(0,-2,7,4);surface.fillRect(2,-4,2,8)
        surface.fillStyle='#ffdd61';surface.fillRect(1,-1,pistol?7:11,2)
@@ -108,5 +111,5 @@ function aimCel(pose,o,x,y,size){
    }
    surface.restore()
  }
- return {draw,effects}
+ return effects
 }

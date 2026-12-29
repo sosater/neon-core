@@ -17,6 +17,7 @@ function initFight(){
    armActor(o,o.role.gun)
    o.left=o.role.burst
  }
+ if(typeof actorSprites!=="undefined")actorSprites.loadSquad([p,...foes])
 }
 // Shared by the room and street. Reverse mid-transition without resetting the stride.
 function blendSprint(actor,enabled,dt){

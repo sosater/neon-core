@@ -25,6 +25,11 @@ const fallInterval=[.07,.08,.09]
 const landAt=fallStrips.map((strip,i)=>(strip.length-1)*fallInterval[i])
 const fallTiles=new Map()
 function drawFallenSquad(o){
+ if(actorSprites.ready){
+  const x=o.x,y=o.y+10,h=o.role.size*actorScale,age=combatTime-o.hitTime
+  drawLit(g,x,y,h,age>=landAt[o.death]?'fallen':'street',brush=>actorSprites.fall(brush,o,x,y,h,age),o)
+  return
+ }
  const strip=fallStrips[o.death]
  const index=Math.min(strip.length-1,Math.floor((combatTime-o.hitTime)/fallInterval[o.death]))
  const id=o.modelId,key=id+':'+strip[index]

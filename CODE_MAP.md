@@ -23,9 +23,10 @@
 | Ввод и бег | `controls.js` — `endStick`, `toggleRun`, `updateStamina`. `combat.js` — `walkPlayer`, `blendSprint`. Столкновения — `index.html`, `move` → `blocked` |
 | Стрельба и ИИ | `combat.js` — `fight` → `weaponStep`, `aimError`, `reloadWeapon`. Роли врагов — `squad.js`, `squad` и `nextSquad` |
 | Попадание и смерть | `combat.js` — `advanceRound` → `ballistics.js` — `strike` → `fallEnemy`. Падение — `impact-animation.js`, `drawFallenSquad` |
-| Рендер боя | `combat.js` → `drawCombat` → `drawLit` (`shadows.js`) → `drawCel` (`motion.js`). Оружие — `aimCel` (`cel-guns.js`), трассеры — `drawBallistics` (`ballistics.js`) |
+| Рендер боя | `combat.js` → `drawCombat` → `drawLit` (`shadows.js`) → `drawCel` (`motion.js`). Оружие — `actorSprites.draw` + `weaponEffects` (`cel-guns.js`), трассеры — `drawBallistics` (`ballistics.js`) |
 | Звук | `sound.js` — `sfx.update` → `soundtrack`. События — `sfx.weapon`, `sfx.elevator`, `sfx.intro` |
-| Модели | `squad.js` — `enemyCast` → `initFight` в `combat.js`. `motion.js` — `actorPose`, `inkPose` → `cels.js` — `spriteInk`, `paintHead`, `paintBody`, `paintLeg`, `paintArm`. `cel-actions.js` — `restPose` и `fallPose`. `drawFallenSquad` кеширует кадры падения |
+| Модели | `squad.js` — `enemyCast` → `initFight` → `actors/player.js` — `actorSprites.loadSquad`, `select`, `stamp`. Боковые кадры — `actors/frames.js` + PNG по ID. Повороты и экипировка — `actors/ink.js` — `pose`, `turn`, `draw` + `heads.png` |
+| Позы | `cel-actions.js` — `restPose` → `actorSprites.rest`. `impact-animation.js` — `drawFallenSquad` → `actorSprites.fall`. При недоступном атласе голов — `motion.js`, `cels.js`, `aimCel` |
 
 ## Настройки → потребители
 
